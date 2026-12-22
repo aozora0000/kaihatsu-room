@@ -19,6 +19,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check version consistency
+        run: npm run version:check
+
       - name: Build plugin ZIP
         run: |
           rm -f kaihatsu-room.zip

@@ -21,11 +21,31 @@ npm start
 
 `.github/workflows/release.yml` が GitHub Actions 上で `.zipignore` に従った配布用 `kaihatsu-room.zip` を作成します。
 
-- `v1.22.0` のような `v*` タグを push すると自動実行されます。
+- `v<version>` のような `v*` タグを push すると自動実行されます。
 - Actions の Artifacts から `kaihatsu-room-<タグ>` を取得できます。
 - タグ実行時は同じ `kaihatsu-room.zip` が GitHub Release の asset として添付されます（Release の公開イベントからも実行可能）。
 - Actions 画面の `Release` ワークフローから手動実行もできます（artifact のみ作成、Release 添付はタグ実行時）。
-- ローカルでは `npm run zip` で同じ ZIP を作成できます。`.zipignore` により `.github/` / `tests/` / `vendor/` / `.git/` などは ZIP に含まれません。
+- ローカルでは `npm run zip` で同じ ZIP を作成できます。`.zipignore` により `.github/` / `tests/` / `vendor/` / `.git/` / `scripts/` などは ZIP に含まれません。
+
+## バージョン更新
+
+`package.json` の `version` をバージョンの正とします。バージョンを上げるときは次の手順で統一できます。
+
+```bash
+# 1. package.json の version を書き換える（手動編集、または npm version X.Y.Z --no-git-tag-version）
+# 2. 関連ファイルのバージョン表記を同期する
+npm run version:sync
+# 3. 統一されているか確認する
+npm run version:check
+# 4. コミットしてタグを push（GitHub Actions が配布 ZIP を作成）
+git add -A
+git commit -m "chore(release): vX.Y.Z"
+git tag vX.Y.Z
+git push origin HEAD
+git push origin vX.Y.Z
+```
+
+`npm run version:sync` は `package.json` の `version` を読み取り、`package-lock.json`（ルートと `packages[""]`）および `kaihatsu-room.php` の `Version:` ヘッダー・`KAIHATSU_ROOM_VERSION` 定数を自動で書き換えます。
 
 ## 機能
 

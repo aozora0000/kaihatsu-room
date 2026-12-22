@@ -3,6 +3,8 @@ tests/*
 vendor/*
 .github
 .github/*
+scripts
+scripts/*
 .git/*
 .idea/*
 .gitignore

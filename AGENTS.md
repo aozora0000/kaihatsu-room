@@ -80,6 +80,8 @@ npm start              # wp-env 起動
 npm run stop           # wp-env 停止
 npm run destroy        # wp-env 環境の破棄
 npm run zip            # .zipignore を反映した配布用 kaihatsu-room.zip を作成
+npm run version:sync   # package.json の version を正として全バージョン表記を同期
+npm run version:check  # バージョン表記の一致を検証
 
 # WP-CLI の実行例
 npx wp-env run cli wp plugin list
@@ -126,6 +128,8 @@ npm run test:env:destroy
 ├── README.md
 ├── bin/
 │   └── backup-worker.php          # ZIP 作成・解凍用の PHP CLI ワーカー
+├── scripts/
+│   └── sync-version.mjs           # package.json の version を正として各バージョン表記を同期
 ├── src/
 │   ├── Autoloader.php             # PSR-4 オートローダー（名前空間 KaihatsuRoom）
 │   ├── Admin.php                  # 管理画面、AJAX、admin-post ハンドラー
@@ -189,7 +193,8 @@ npm run test:env:destroy
 - テスト用パスワードログイン（`TestLogin`）はデフォルト OFF。オプション `kaihatsu_room_test_login_enabled` / `kaihatsu_room_test_login_password`（平文） / `kaihatsu_room_test_login_users`（許可ユーザー ID 配列）を管理し、`TestLogin::is_active()`（設定 ON かつ `WP_DEBUG` 有効）のときのみ `authenticate` フィルター（優先度 30・3 引数）が動作する。`hash_equals()` によるパスワード一致と許可ユーザー ID を確認して対象 `WP_User` を返し、ログイン名に加えメールアドレスも受け付ける。無効時・不一致時は元の `$user` を返す。動作中は `admin_head` で左管理メニューを赤色にし、`admin_bar_menu` で右上ユーザー名横に「簡易ログインモード中」ノードを追加する。管理画面フォームは `manage_options` + nonce を検証し、アンインストール時に 3 オプションを削除する。
 - プラグイン自身の管理 AJAX / admin-post リクエストをクエリログに記録しないこと（無限増殖防止）。
 - クエリログ画面は自動更新なし（手動更新のみ）。デバッグログ画面は自動更新あり（既定 10 秒、5 / 10 / 30 / 60 秒）で、表示エリアは横幅いっぱいに使う。
-- GitHub Releases 用の配布 ZIP は `.github/workflows/release.yml` が `zip -r kaihatsu-room.zip . -x@.zipignore` で作成し、Actions の artifact（`kaihatsu-room-<ref>`）と `v*` タグ実行時の GitHub Release asset（`kaihatsu-room.zip`）としてアップロードする。`.github/workflows/release.yml` 自体は `.zipignore` の `.github` で配布 ZIP から除外される。ローカルでは `npm run zip` を使う。
+- バージョンの正は `package.json` の `version`。バージョンを上げる際は AI の指示で `package.json` の `version` を書き換え（手動編集または `npm version X.Y.Z --no-git-tag-version`）→ `npm run version:sync` で `package-lock.json`（ルート / `packages[""]`）と `kaihatsu-room.php`（`Version:` ヘッダー / `KAIHATSU_ROOM_VERSION`）を同期→ `npm run version:check`→ commit→ `git tag vX.Y.Z` の順で行う。`scripts/sync-version.mjs` は `package.json` の version を読み取り、引数なし実行で同期、`--check` で検証のみ行う。
+- GitHub Releases 用の配布 ZIP は `.github/workflows/release.yml` が `npm run version:check` の後に `zip -r kaihatsu-room.zip . -x@.zipignore` で作成し、Actions の artifact（`kaihatsu-room-<ref>`）と `v*` タグ実行時の GitHub Release asset（`kaihatsu-room.zip`）としてアップロードする。`.github/workflows/release.yml` 自体は `.zipignore` の `.github` で配布 ZIP から除外される。ローカルでは `npm run zip` を使う（`scripts/` も除外）。
 - `tests/` は PHPCS lint の対象外（`phpcs.xml.dist` / `phpcs-compat.xml.dist` に含めない）。テストは PHPUnit で検証する。
 - 変更後は PHP 構文チェック、JavaScript 構文チェック、phpcs（WPCS + PHPCompatibilityWP、`tests/` を除く）、PHPUnit を実行する:
 
