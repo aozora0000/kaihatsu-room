@@ -1,0 +1,27 @@
+{
+    "name": "kaihatsu-room/kaihatsu-room",
+    "description": "WordPress development debug plugin for wp-env",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require-dev": {
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "phpcompatibility/phpcompatibility-wp": "^2.1",
+        "phpunit/phpunit": "^9.6",
+        "squizlabs/php_codesniffer": "^3.10",
+        "wp-coding-standards/wpcs": "^3.1",
+        "yoast/phpunit-polyfills": "^2.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "lint": "phpcs",
+        "lint:strict": "phpcs --runtime-set ignore_warnings_on_exit 0",
+        "lint:compat": "phpcs --standard=phpcs-compat.xml.dist",
+        "lint:fix": "phpcbf",
+        "test": "phpunit"
+    }
+}

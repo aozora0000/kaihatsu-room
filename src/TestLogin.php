@@ -1,0 +1,199 @@
+<?php
+/**
+ * Temporary test-password login override.
+ *
+ * @package KaihatsuRoom
+ */
+
+namespace KaihatsuRoom;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Allows selected users to log in with a configured plaintext test password.
+ */
+class TestLogin {
+
+	const OPTION_ENABLED  = 'kaihatsu_room_test_login_enabled';
+	const OPTION_PASSWORD = 'kaihatsu_room_test_login_password';
+	const OPTION_USERS    = 'kaihatsu_room_test_login_users';
+
+	/**
+	 * Register authentication filter.
+	 */
+	public static function init() {
+		add_filter( 'authenticate', array( __CLASS__, 'authenticate' ), 30, 3 );
+		add_action( 'admin_head', array( __CLASS__, 'render_active_admin_styles' ) );
+		add_action( 'admin_bar_menu', array( __CLASS__, 'add_admin_bar_badge' ), 999 );
+	}
+
+	/**
+	 * Whether the test login filter is enabled. Defaults to disabled.
+	 *
+	 * @return bool
+	 */
+	public static function is_enabled() {
+		return (bool) get_option( self::OPTION_ENABLED, false );
+	}
+
+	/**
+	 * Whether the test-login filter is actually active.
+	 *
+	 * Requires both the settings switch and WP_DEBUG to be enabled.
+	 *
+	 * @return bool
+	 */
+	public static function is_active() {
+		return self::is_enabled() && defined( 'WP_DEBUG' ) && WP_DEBUG;
+	}
+
+	/**
+	 * Configured plaintext test password.
+	 *
+	 * @return string
+	 */
+	public static function get_password() {
+		return (string) get_option( self::OPTION_PASSWORD, '' );
+	}
+
+	/**
+	 * Selected user IDs allowed to use the test password.
+	 *
+	 * @return int[]
+	 */
+	public static function get_user_ids() {
+		$stored = get_option( self::OPTION_USERS, array() );
+		if ( ! is_array( $stored ) ) {
+			return array();
+		}
+		$ids = array_values( array_unique( array_filter( array_map( 'absint', $stored ) ) ) );
+		return $ids;
+	}
+
+	/**
+	 * Persist test login settings.
+	 *
+	 * @param bool   $enabled  Whether the filter is enabled.
+	 * @param string $password Plaintext test password.
+	 * @param int[]  $user_ids Allowed user IDs.
+	 */
+	public static function save_settings( $enabled, $password, $user_ids ) {
+		$password = trim( preg_replace( '/[\r\n]+/', '', (string) $password ) );
+		$ids      = array();
+		foreach ( (array) $user_ids as $user_id ) {
+			$user_id = absint( $user_id );
+			if ( $user_id > 0 && ! in_array( $user_id, $ids, true ) ) {
+				$ids[] = $user_id;
+			}
+		}
+
+		update_option( self::OPTION_ENABLED, $enabled ? 1 : 0, false );
+		update_option( self::OPTION_PASSWORD, $password, false );
+		update_option( self::OPTION_USERS, $ids, false );
+	}
+
+	/**
+	 * Authenticate selected users with the configured test password.
+	 *
+	 * @param null|\WP_User|\WP_Error $user     Current authentication result.
+	 * @param string                  $username Submitted username or email.
+	 * @param string                  $password Submitted password.
+	 * @return null|\WP_User|\WP_Error
+	 */
+	public static function authenticate( $user, $username, $password ) {
+		if ( ! self::is_active() ) {
+			return $user;
+		}
+		$test_password = self::get_password();
+		if ( '' === $test_password || ! is_string( $password ) || ! hash_equals( $test_password, $password ) ) {
+			return $user;
+		}
+
+		$username = trim( (string) $username );
+		if ( '' === $username ) {
+			return $user;
+		}
+
+		$target_user = get_user_by( 'login', $username );
+		if ( ! $target_user && is_email( $username ) ) {
+			$target_user = get_user_by( 'email', $username );
+		}
+		if ( ! $target_user ) {
+			return $user;
+		}
+
+		$allowed_ids = self::get_user_ids();
+		if ( ! in_array( (int) $target_user->ID, $allowed_ids, true ) ) {
+			return $user;
+		}
+
+		return $target_user;
+	}
+
+	/**
+	 * Render inline styles that turn the admin menu red while active.
+	 */
+	public static function render_active_admin_styles() {
+		if ( ! self::is_active() ) {
+			return;
+		}
+		?>
+		<style id="kaihatsu-room-test-login-mode">
+			#adminmenuback,
+			#adminmenuwrap,
+			#adminmenu {
+				background: #8f1d1d !important;
+			}
+			#adminmenu .wp-submenu,
+			#adminmenu .wp-has-current-submenu .wp-submenu {
+				background: #6b1111 !important;
+			}
+			#adminmenu li.menu-top:hover,
+			#adminmenu li.opensub > a.menu-top,
+			#adminmenu li > a.menu-top:focus,
+			#adminmenu .wp-has-current-submenu > a.menu-top,
+			#adminmenu .wp-menu-open.menu-top {
+				background: #b32d2e !important;
+				color: #fff !important;
+			}
+			#adminmenu a {
+				color: #fff !important;
+			}
+			#adminmenu .wp-submenu a {
+				color: #ffd6d6 !important;
+			}
+			#adminmenu .wp-submenu a:hover,
+			#adminmenu .wp-submenu a:focus,
+			#adminmenu .wp-submenu li.current a {
+				color: #fff !important;
+			}
+			#wpadminbar #wp-admin-bar-kaihatsu-room-test-login-mode > .ab-item {
+				background: #b32d2e !important;
+				color: #fff !important;
+				font-weight: 700 !important;
+			}
+		</style>
+		<?php
+	}
+
+	/**
+	 * Add a badge next to the admin bar username while active.
+	 *
+	 * @param object $wp_admin_bar Admin bar instance.
+	 */
+	public static function add_admin_bar_badge( $wp_admin_bar ) {
+		if ( ! self::is_active() || ! is_object( $wp_admin_bar ) || ! method_exists( $wp_admin_bar, 'add_node' ) ) {
+			return;
+		}
+		$wp_admin_bar->add_node(
+			array(
+				'id'     => 'kaihatsu-room-test-login-mode',
+				'parent' => 'top-secondary',
+				'title'  => '簡易ログインモード中',
+				'href'   => false,
+				'order'  => 1,
+				'meta'   => array( 'class' => 'kaihatsu-room-test-login-badge' ),
+			)
+		);
+	}
+}

@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  release:
+    types:
+      - published
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build plugin ZIP
+        run: |
+          rm -f kaihatsu-room.zip
+          zip -r kaihatsu-room.zip . -x@.zipignore
+
+      - name: Verify plugin ZIP
+        run: |
+          unzip -Z1 kaihatsu-room.zip
+          unzip -Z1 kaihatsu-room.zip | grep -qx 'kaihatsu-room.php'
+          for path in tests/ vendor/ .git/ .github/; do
+            if unzip -Z1 kaihatsu-room.zip | grep -q "^${path}"; then
+              echo "Unexpected entry in ZIP: ${path}" >&2
+              exit 1
+            fi
+          done
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaihatsu-room-${{ github.ref_name }}
+          path: kaihatsu-room.zip
+          if-no-files-found: error
+
+      - name: Upload GitHub Release asset
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: kaihatsu-room.zip
+          generate_release_notes: true

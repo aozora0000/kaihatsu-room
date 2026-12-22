@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<ruleset name="開発室 (kaihatsu-room) Compatibility">
+	<description>Checks PHP 7.4-8.5 and WordPress 6.0+ version compatibility and deprecations.</description>
+
+	<file>kaihatsu-room.php</file>
+	<file>uninstall.php</file>
+	<file>src</file>
+	<file>bin</file>
+
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="basepath" value="."/>
+	<arg name="parallel" value="8"/>
+	<arg value="sp"/>
+
+	<config name="testVersion" value="7.4-8.5"/>
+	<config name="minimum_wp_version" value="6.0"/>
+
+	<rule ref="PHPCompatibilityWP"/>
+
+	<!-- WordPress version checks from WPCS (functions/classes/parameters deprecated before 6.0). -->
+	<rule ref="WordPress.WP.DeprecatedFunctions"/>
+	<rule ref="WordPress.WP.DeprecatedClasses"/>
+	<rule ref="WordPress.WP.DeprecatedParameters"/>
+	<rule ref="WordPress.WP.DeprecatedParameterValues"/>
+</ruleset>

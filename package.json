@@ -1,0 +1,26 @@
+{
+  "name": "kaihatsu-room",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WordPress development debug plugin sandbox with wp-env",
+  "scripts": {
+    "wp-env": "wp-env",
+    "start": "wp-env start",
+    "stop": "wp-env stop",
+    "destroy": "wp-env destroy",
+    "lint": "composer lint",
+    "lint:strict": "composer lint:strict",
+    "lint:compat": "composer lint:compat",
+    "test:env:start": "wp-env start --config=.wp-env.test.json",
+    "test:env:stop": "wp-env stop --config=.wp-env.test.json",
+    "test:env:destroy": "wp-env destroy --config=.wp-env.test.json",
+    "test:phpunit": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/kaihatsu-room vendor/bin/phpunit",
+    "test:unit": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/kaihatsu-room vendor/bin/phpunit --testsuite unit",
+    "test:functional": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/kaihatsu-room vendor/bin/phpunit --testsuite functional",
+    "test": "npm run test:env:start && npm run test:phpunit",
+    "zip": "rm -f kaihatsu-room.zip && zip -r kaihatsu-room.zip . -x@.zipignore"
+  },
+  "devDependencies": {
+    "@wordpress/env": "^12.4.1"
+  }
+}

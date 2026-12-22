@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<ruleset name="開発室 (kaihatsu-room)">
+	<description>PHPCS checks for 開発室 (kaihatsu-room) using WordPress Coding Standards and PHPCompatibilityWP.</description>
+
+	<file>kaihatsu-room.php</file>
+	<file>uninstall.php</file>
+	<file>src</file>
+	<file>bin</file>
+
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="basepath" value="."/>
+	<arg name="parallel" value="8"/>
+	<arg value="sp"/>
+
+	<!-- Warnings are reported but do not fail `composer lint`; use `composer lint:strict` to fail on warnings too. -->
+	<config name="ignore_warnings_on_exit" value="1"/>
+
+	<rule ref="WordPress">
+		<!-- PSR-4 class file names (PascalCase, e.g. Admin.php) are intentional. -->
+		<exclude name="WordPress.Files.FileName"/>
+		<!-- ファイル操作 に対する警告を除外 -->
+        <exclude name="WordPress.WP.AlternativeFunctions"/>
+        <!-- procやbase64 に対する警告を除外 -->
+        <exclude name="WordPress.PHP.DiscouragedPHPFunctions"/>
+        <exclude name="WordPress.PHP.NoSilencedErrors.Discouraged"/>
+        <!-- while に対する警告を除外 -->
+        <exclude name="Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"/>
+        <exclude name="Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed"/>
+	</rule>
+
+	<!-- Version compatibility checks: PHP 7.4-8.5 (plugin minimum 7.4, verified through 8.5) and WordPress 6.0+. -->
+	<rule ref="PHPCompatibilityWP"/>
+	<config name="testVersion" value="7.4-8.5"/>
+	<config name="minimum_wp_version" value="6.0"/>
+
+	<!-- tests/ is excluded from PHPCS lint and verified with PHPUnit instead. -->
+</ruleset>
