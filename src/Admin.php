@@ -699,7 +699,7 @@ class Admin {
 												<?php foreach ( $test_login_all_users as $login_user ) : ?>
 													<label class="ddk-check">
 														<input type="checkbox" name="test_login_users[]" value="<?php echo esc_attr( (string) $login_user->ID ); ?>" <?php checked( in_array( (int) $login_user->ID, $test_login_users, true ) ); ?>>
-														<?php echo esc_html( $login_user->user_login . '（' . $login_user->display_name . '）' ); ?>
+														<span class="ddk-check__text"><?php echo esc_html( $login_user->user_login . '（' . $login_user->display_name . '）' ); ?></span>
 													</label>
 												<?php endforeach; ?>
 											<?php endif; ?>
@@ -2062,7 +2062,7 @@ class Admin {
 								<?php foreach ( $saved_dirs as $dir ) : ?>
 									<label class="ddk-check">
 										<input type="checkbox" name="backup_dirs[]" value="<?php echo esc_attr( $dir ); ?>" checked>
-										<code><?php echo esc_html( $dir ); ?></code>
+										<code class="ddk-check__text"><?php echo esc_html( $dir ); ?></code>
 									</label>
 								<?php endforeach; ?>
 							</div>
