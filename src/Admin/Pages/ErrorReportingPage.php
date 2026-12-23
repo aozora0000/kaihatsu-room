@@ -87,6 +87,35 @@ class ErrorReportingPage extends Admin {
 			<h1>エラー報告設定</h1>
 			<p class="ddk-lead">エラー定数と演算子（<code>&amp;</code> / <code>|</code> / <code>^</code> / <code>~</code> / <code>( )</code>）で error_reporting を設定します。<br>保存した整数ビットマスクは wp_options に保存され、次回リクエストから適用されます。</p>
 
+			<div class="ddk-card ddk-error-reporting-summary">
+				<h2>error_reporting の設定内容</h2>
+				<p class="ddk-error-reporting-current"><strong>現在の設定: <code><?php echo esc_html( (string) ( $mask & $all ) ); ?></code>（<code><?php echo esc_html( 'error_reporting(' . $expression . ');' ); ?></code>）</strong></p>
+				<p class="description"><code>error_reporting</code> は PHP が報告するエラーの種類を整数のビットマスクで指定する設定です。<br>各エラー定数はそれぞれ 1 つのビットを持ち、<code>|</code> で追加、<code>&amp; ~</code> で除外、<code>^</code> で反転、<code>( )</code> で優先順位を指定できます。</p>
+				<h2>エラー定数の説明</h2>
+				<?php
+				$matched_constants = array();
+				foreach ( $constants as $constant_name => $constant_data ) {
+					if ( ( $mask & (int) $constant_data['value'] ) === (int) $constant_data['value'] ) {
+						$matched_constants[ $constant_name ] = $constant_data;
+					}
+				}
+				?>
+				<?php if ( empty( $matched_constants ) ) : ?>
+					<p class="description">該当する定数はありません。</p>
+				<?php else : ?>
+					<table class="ddk-info-list">
+						<tbody>
+							<?php foreach ( $matched_constants as $constant_name => $constant_data ) : ?>
+								<tr class="ddk-error-constant-matched">
+									<th scope="row"><code><?php echo esc_html( $constant_name . '（' . (int) $constant_data['value'] . '）' ); ?></code></th>
+									<td><?php echo esc_html( $constant_data['desc'] ); ?></td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				<?php endif; ?>
+			</div>
+
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-card" id="ddk-error-reporting-form">
 				<input type="hidden" name="action" value="kaihatsu_room_save_error_reporting">
 				<?php wp_nonce_field( 'kaihatsu_room_save_error_reporting', 'kaihatsu_room_error_reporting_nonce' ); ?>

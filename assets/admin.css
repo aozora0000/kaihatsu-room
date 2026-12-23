@@ -252,6 +252,15 @@
 	min-width: 70px;
 }
 
+.ddk-error-reporting-current strong {
+	font-weight: 700;
+}
+
+.ddk-info-list tr.ddk-error-constant-matched th,
+.ddk-info-list tr.ddk-error-constant-matched td {
+	font-weight: 700;
+}
+
 .ddk-error-reporting-computed {
 	margin: 0;
 }

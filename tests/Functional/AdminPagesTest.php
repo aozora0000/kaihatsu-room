@@ -163,6 +163,11 @@ class AdminPagesTest extends WP_UnitTestCase {
 	public function test_error_reporting_page_renders_builder_and_save_form() {
 		$html = $this->render( array( ErrorReportingPage::class, 'render_error_reporting_page' ) );
 		$this->assertStringContainsString( 'エラー報告設定', $html );
+		$this->assertStringContainsString( 'error_reporting の設定内容', $html );
+		$this->assertStringContainsString( 'エラー定数の説明', $html );
+		$this->assertStringContainsString( '現在の設定:', $html );
+		$this->assertStringContainsString( '<strong>現在の設定:', $html );
+		$this->assertStringContainsString( 'ddk-error-constant-matched', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_save_error_reporting', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_error_reporting_nonce', $html );
 		$this->assertStringContainsString( 'ddk-error-reporting-builder', $html );
