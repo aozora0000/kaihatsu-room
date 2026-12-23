@@ -46,6 +46,10 @@ try {
 		$dirs = isset( $ddk_job['dirs'] ) && is_array( $ddk_job['dirs'] ) ? $ddk_job['dirs'] : array();
 		$name = isset( $ddk_job['name'] ) ? (string) $ddk_job['name'] : '';
 		$data = \KaihatsuRoom\Backup::create_archive( $dirs, $name );
+	} elseif ( 'create-individual' === $command ) {
+		$dirs = isset( $ddk_job['dirs'] ) && is_array( $ddk_job['dirs'] ) ? $ddk_job['dirs'] : array();
+		$name = isset( $ddk_job['name'] ) ? (string) $ddk_job['name'] : '';
+		$data = \KaihatsuRoom\Backup::create_individual_archives( $dirs, $name );
 	} elseif ( 'extract' === $command ) {
 		$file      = isset( $ddk_job['file'] ) ? (string) $ddk_job['file'] : '';
 		$dest      = isset( $ddk_job['destination'] ) ? (string) $ddk_job['destination'] : '';

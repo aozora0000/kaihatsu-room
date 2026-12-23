@@ -276,10 +276,8 @@ class WpConfig {
 			$found[ $name ] = true;
 
 			$new_value = $values[ $name ] ? 'true' : 'false';
-
-			// Preserve a custom path literal when WP_DEBUG_LOG stays enabled.
-			if ( 'WP_DEBUG_LOG' === $name && $values[ $name ] && self::is_custom_path_literal( $call['args'][1]['text'] ) ) {
-				continue;
+			if ( 'WP_DEBUG_LOG' === $name && $values[ $name ] ) {
+				$new_value = self::debug_log_expression();
 			}
 
 			$replacements[] = array(
@@ -355,7 +353,19 @@ class WpConfig {
 		if ( 'display_errors' === $key ) {
 			return "ini_set( 'display_errors', '" . ( $value ? '1' : '0' ) . "' );";
 		}
+		if ( 'WP_DEBUG_LOG' === $key && $value ) {
+			return "define( 'WP_DEBUG_LOG', " . self::debug_log_expression() . ' );';
+		}
 		return "define( '" . $key . "', " . ( $value ? 'true' : 'false' ) . ' );';
+	}
+
+	/**
+	 * PHP expression used for the WP_DEBUG_LOG path inside wp-config.php.
+	 *
+	 * @return string
+	 */
+	private static function debug_log_expression() {
+		return "__DIR__ . '/wp-content/kaihatsu-room/debug.log'";
 	}
 
 	/**

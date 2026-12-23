@@ -29,6 +29,27 @@ class ZipIgnore {
 	private $cache = array();
 
 	/**
+	 * Cached ignore decisions keyed by relative path and type.
+	 *
+	 * @var array<string,bool>
+	 */
+	private $decision_cache = array();
+
+	/**
+	 * Cached zip -x patterns keyed by root directory.
+	 *
+	 * @var array<string,string[]>
+	 */
+	private static $exclude_cache = array();
+
+	/**
+	 * Clear the shared zip -x pattern cache.
+	 */
+	public static function clear_cache() {
+		self::$exclude_cache = array();
+	}
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $root_dir Root directory of the ZIP target.
@@ -53,6 +74,10 @@ class ZipIgnore {
 			return false;
 		}
 		$relative = (string) preg_replace( '#/+#', '/', $relative );
+		$key      = ( $is_dir ? 'd:' : 'f:' ) . $relative;
+		if ( isset( $this->decision_cache[ $key ] ) ) {
+			return $this->decision_cache[ $key ];
+		}
 
 		$parts      = explode( '/', $relative );
 		$parent     = array_slice( $parts, 0, -1 );
@@ -84,6 +109,7 @@ class ZipIgnore {
 				}
 			}
 		}
+		$this->decision_cache[ $key ] = $ignored;
 		return $ignored;
 	}
 
@@ -175,9 +201,14 @@ class ZipIgnore {
 	 * @return string[] Patterns relative to the ZIP target root.
 	 */
 	public function get_exclude_patterns() {
+		if ( isset( self::$exclude_cache[ $this->root ] ) ) {
+			return self::$exclude_cache[ $this->root ];
+		}
 		$patterns = array();
 		$this->collect_exclude_patterns( '', $patterns );
-		return array_values( array_unique( $patterns ) );
+		$patterns                        = array_values( array_unique( $patterns ) );
+		self::$exclude_cache[ $this->root ] = $patterns;
+		return $patterns;
 	}
 
 	/**

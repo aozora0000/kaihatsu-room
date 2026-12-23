@@ -183,4 +183,20 @@ class ZipIgnoreTest extends TestCase {
 			$ignore->get_exclude_patterns()
 		);
 	}
+
+	/**
+	 * Test exclude patterns are statically cached until clear_cache().
+	 */
+	public function test_get_exclude_patterns_are_cached_until_clear_cache() {
+		$this->write_ignore( '', "*.log\n" );
+		$ignore = new ZipIgnore( $this->root );
+		$this->assertSame( array( '*.log' ), $ignore->get_exclude_patterns() );
+
+		$this->write_ignore( '', "*.tmp\n" );
+		$this->assertSame( array( '*.log' ), $ignore->get_exclude_patterns() );
+
+		ZipIgnore::clear_cache();
+		$fresh = new ZipIgnore( $this->root );
+		$this->assertSame( array( '*.tmp' ), $fresh->get_exclude_patterns() );
+	}
 }

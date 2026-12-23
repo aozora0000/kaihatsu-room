@@ -14,9 +14,11 @@
 use KaihatsuRoom\Autoloader;
 use KaihatsuRoom\Admin;
 use KaihatsuRoom\MailCapture;
+use KaihatsuRoom\PhpIni;
 use KaihatsuRoom\QueryLogger;
 use KaihatsuRoom\Storage;
 use KaihatsuRoom\TestLogin;
+use KaihatsuRoom\WpConfig;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -43,7 +45,9 @@ register_activation_hook(
 register_deactivation_hook(
 	__FILE__,
 	static function () {
-		// Settings written to wp-config.php are intentionally kept.
+		WpConfig::restore();
+		PhpIni::restore( 'all' );
+		TestLogin::disable();
 	}
 );
 

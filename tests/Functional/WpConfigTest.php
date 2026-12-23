@@ -113,7 +113,7 @@ class WpConfigTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( "// define( 'WP_DEBUG', false );", $content );
 		$this->assertMatchesRegularExpression( "/define\\(\\s*'WP_DEBUG',\\s*true\\s*\\);/", $content );
 		$this->assertStringContainsString( "ini_set( 'display_errors', '1' );", $content );
-		$this->assertStringContainsString( "define( 'WP_DEBUG_LOG', '/custom/path/debug.log' );", $content );
+		$this->assertStringContainsString( "define( 'WP_DEBUG_LOG', __DIR__ . '/wp-content/kaihatsu-room/debug.log' );", $content );
 		$this->assertStringContainsString( WpConfig::MARKER_BEGIN, $content );
 		$this->assertStringContainsString( "define( 'WP_DEBUG_DISPLAY', false );", $content );
 		$this->assertStringContainsString( "define( 'SAVEQUERIES', true );", $content );
@@ -189,7 +189,7 @@ class WpConfigTest extends WP_UnitTestCase {
 
 		$content = file_get_contents( $path );
 		$this->assertStringContainsString( 'define( "WP_DEBUG", true );', $content );
-		$this->assertStringContainsString( 'define( "WP_DEBUG_LOG", "/var/log/custom.log" );', $content );
+		$this->assertStringContainsString( 'define( "WP_DEBUG_LOG", __DIR__ . \'/wp-content/kaihatsu-room/debug.log\' );', $content );
 		$this->assertStringContainsString( "\$obj->define( 'SAVEQUERIES', true );", $content );
 		$this->assertStringContainsString( "SomeClass::define( 'WP_DEBUG_DISPLAY', true );", $content );
 		$this->assertStringContainsString( WpConfig::MARKER_BEGIN, $content );

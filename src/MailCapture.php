@@ -242,14 +242,93 @@ class MailCapture {
 		if ( $limit > 0 ) {
 			$files = array_slice( $files, 0, $limit );
 		}
+		$dir   = self::get_mail_dir();
 		$mails = array();
 		foreach ( $files as $name ) {
-			$mail = self::parse_eml( self::get_mail_path( $name ) );
+			$mail = self::parse_eml( $dir . '/' . $name );
 			if ( $mail ) {
 				$mails[] = $mail;
 			}
 		}
 		return $mails;
+	}
+
+	/**
+	 * Fetch a lightweight mail list and total count with a single directory scan.
+	 *
+	 * Summaries parse only headers so list screens avoid loading bodies and attachments.
+	 *
+	 * @param int $limit Maximum mails.
+	 * @return array{mails:object[],count:int}
+	 */
+	public static function get_mail_list( $limit = 100 ) {
+		$limit = max( 0, (int) $limit );
+		$files = self::list_eml_files();
+		$count = count( $files );
+		if ( $limit > 0 ) {
+			$files = array_slice( $files, 0, $limit );
+		}
+		$dir   = self::get_mail_dir();
+		$mails = array();
+		foreach ( $files as $name ) {
+			$mail = self::parse_eml_summary( $dir . '/' . $name );
+			if ( $mail ) {
+				$mails[] = $mail;
+			}
+		}
+		return array(
+			'mails' => $mails,
+			'count' => $count,
+		);
+	}
+
+	/**
+	 * Parse only headers of an .eml file for list display.
+	 *
+	 * @param string $path File path.
+	 * @return object|null
+	 */
+	private static function parse_eml_summary( $path ) {
+		if ( '' === $path || ! is_file( $path ) || ! is_readable( $path ) ) {
+			return null;
+		}
+		$handle = @fopen( $path, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen,WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( ! is_resource( $handle ) ) {
+			return null;
+		}
+		$header_lines = array();
+		$bytes        = 0;
+		try {
+			while ( ! feof( $handle ) ) {
+				$line = fgets( $handle );
+				if ( false === $line ) {
+					break;
+				}
+				$bytes += strlen( $line );
+				if ( "\r\n" === $line || "\n" === $line || "\r" === $line ) {
+					break;
+				}
+				$header_lines[] = rtrim( $line, "\r\n" );
+				if ( $bytes > 262144 ) {
+					break;
+				}
+			}
+		} finally {
+			fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		}
+		$raw_headers = self::parse_header_lines( implode( "\n", $header_lines ) );
+		$headers     = self::map_headers( $raw_headers );
+		$to_value    = isset( $headers['to'][0] ) ? $headers['to'][0] : '';
+		$subject     = isset( $headers['subject'][0] ) ? self::decode_header_value( $headers['subject'][0] ) : '';
+		$mtime       = (int) @filemtime( $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		$created     = isset( $headers['date'][0] ) ? self::format_parsed_date( $headers['date'][0], $mtime ) : wp_date( 'Y-m-d H:i:s', $mtime );
+
+		return (object) array(
+			'id'            => basename( $path ),
+			'created_at'    => $created,
+			'to_recipients' => wp_json_encode( self::split_addresses( $to_value ), JSON_UNESCAPED_UNICODE ),
+			'subject'       => $subject,
+		);
 	}
 
 	/**

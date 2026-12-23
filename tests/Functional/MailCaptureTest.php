@@ -179,4 +179,44 @@ class MailCaptureTest extends WP_UnitTestCase {
 		$this->assertSame( 0, MailCapture::count_mails() );
 		$this->assertSame( '', MailCapture::get_mail_path( '../outside.eml' ) );
 	}
+
+	public function test_get_mail_list_returns_lightweight_summaries_and_total() {
+		MailCapture::capture(
+			null,
+			array(
+				'to'      => 'first@example.com',
+				'subject' => 'first',
+				'message' => '<p>first body</p>',
+				'headers' => array( 'Content-Type: text/html; charset=UTF-8' ),
+			)
+		);
+		MailCapture::capture(
+			null,
+			array(
+				'to'      => 'second@example.com',
+				'subject' => 'second',
+				'message' => '<p>second body</p>',
+				'headers' => array( 'Content-Type: text/html; charset=UTF-8' ),
+			)
+		);
+
+		$list = MailCapture::get_mail_list( 1 );
+		$this->assertSame( 2, $list['count'] );
+		$this->assertCount( 1, $list['mails'] );
+		$summary = $list['mails'][0];
+		$this->assertStringEndsWith( '.eml', $summary->id );
+		$this->assertNotEmpty( $summary->created_at );
+		$this->assertNotEmpty( $summary->subject );
+		$this->assertNotEmpty( json_decode( $summary->to_recipients, true ) );
+		$this->assertFalse( property_exists( $summary, 'message' ) );
+		$this->assertFalse( property_exists( $summary, 'content_type' ) );
+
+		$all = MailCapture::get_mail_list( 10 );
+		$this->assertSame( 2, $all['count'] );
+		$this->assertCount( 2, $all['mails'] );
+
+		$full = MailCapture::get_mails( 10 );
+		$this->assertCount( 2, $full );
+		$this->assertStringContainsString( 'body', $full[0]->message );
+	}
 }

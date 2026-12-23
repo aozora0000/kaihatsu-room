@@ -27,7 +27,8 @@ class StorageTest extends WP_UnitTestCase {
 		$this->assertSame( $dir . '/email', Storage::get_email_dir() );
 		$this->assertDirectoryExists( Storage::get_email_dir() );
 		$this->assertSame( $dir . '/wp-config.backup.php', Storage::get_config_backup_path() );
-		$this->assertIsString( Storage::get_debug_log_path() );
+		$this->assertSame( $dir . '/debug.log', Storage::get_debug_log_path() );
+		$this->assertSame( $dir . '/login.log', Storage::get_test_login_log_path() );
 	}
 
 	public function test_read_tail_handles_empty_file() {

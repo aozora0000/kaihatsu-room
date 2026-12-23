@@ -175,10 +175,16 @@ class Storage {
 	 * @return string
 	 */
 	public static function get_debug_log_path() {
-		if ( defined( 'WP_DEBUG_LOG' ) && is_string( WP_DEBUG_LOG ) && '' !== WP_DEBUG_LOG ) {
-			return WP_DEBUG_LOG;
-		}
-		return trailingslashit( WP_CONTENT_DIR ) . 'debug.log';
+		return self::get_dir() . '/debug.log';
+	}
+
+	/**
+	 * Path of the test-login access log.
+	 *
+	 * @return string
+	 */
+	public static function get_test_login_log_path() {
+		return self::get_dir() . '/login.log';
 	}
 
 	/**

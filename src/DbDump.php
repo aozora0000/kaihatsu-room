@@ -417,6 +417,7 @@ class DbDump {
 		if ( $anonymize ) {
 			$emit( "-- Anonymized: personal information and email addresses masked\n" );
 		}
+		$anonymizer_rules = $anonymize ? DbAnonymizer::get_rules() : null;
 		$emit( "\n" );
 		$emit( "SET NAMES utf8mb4;\n" );
 		$emit( "SET FOREIGN_KEY_CHECKS = 0;\n" );
@@ -489,7 +490,7 @@ class DbDump {
 					$values = array();
 					foreach ( $row as $index => $value ) {
 						$type     = isset( $column_types[ $index ] ) ? $column_types[ $index ] : '';
-						$values[] = self::format_value( $wpdb, $value, $type, $anonymize );
+						$values[] = self::format_value( $wpdb, $value, $type, $anonymize, $anonymizer_rules );
 					}
 					$tuple     = '(' . implode( ', ', $values ) . ')';
 					$tuple_len = strlen( $tuple );
@@ -522,13 +523,14 @@ class DbDump {
 	/**
 	 * Format one database value as an SQL literal.
 	 *
-	 * @param \wpdb  $wpdb  WordPress database object.
-	 * @param mixed  $value Column value.
-	 * @param string $type      MySQL column type.
-	 * @param bool   $anonymize Whether to mask personal information and email addresses.
+	 * @param \wpdb      $wpdb  WordPress database object.
+	 * @param mixed      $value Column value.
+	 * @param string     $type      MySQL column type.
+	 * @param bool       $anonymize        Whether to mask personal information and email addresses.
+	 * @param array|null $anonymizer_rules Optional preloaded anonymization rules.
 	 * @return string
 	 */
-	private static function format_value( $wpdb, $value, $type, $anonymize = false ) {
+	private static function format_value( $wpdb, $value, $type, $anonymize = false, $anonymizer_rules = null ) {
 		if ( null === $value ) {
 			return 'NULL';
 		}
@@ -554,7 +556,7 @@ class DbDump {
 			return $value;
 		}
 		if ( $anonymize ) {
-			$value = DbAnonymizer::sanitize_value( $value );
+			$value = DbAnonymizer::sanitize_value( $value, $anonymizer_rules );
 		}
 
 		return "'" . $wpdb->_real_escape( $value ) . "'";

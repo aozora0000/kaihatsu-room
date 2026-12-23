@@ -71,11 +71,21 @@ class TestLogin {
 	}
 
 	/**
+	 * Disable test-password login and clear its credentials.
+	 */
+	public static function disable() {
+		update_option( self::OPTION_ENABLED, 0, false );
+		delete_option( self::OPTION_PASSWORD );
+		delete_option( self::OPTION_USERS );
+	}
+
+	/**
 	 * Persist test login settings.
 	 *
 	 * @param bool   $enabled  Whether the filter is enabled.
 	 * @param string $password Plaintext test password.
 	 * @param int[]  $user_ids Allowed user IDs.
+	 * @return true|\WP_Error
 	 */
 	public static function save_settings( $enabled, $password, $user_ids ) {
 		$password = trim( preg_replace( '/[\r\n]+/', '', (string) $password ) );
@@ -87,9 +97,17 @@ class TestLogin {
 			}
 		}
 
+		if ( $enabled && '' === $password ) {
+			return new \WP_Error(
+				'test_login_password_required',
+				'テスト用パスワードを入力するとログインフィルターを ON にできます。'
+			);
+		}
+
 		update_option( self::OPTION_ENABLED, $enabled ? 1 : 0, false );
 		update_option( self::OPTION_PASSWORD, $password, false );
 		update_option( self::OPTION_USERS, $ids, false );
+		return true;
 	}
 
 	/**
@@ -127,7 +145,29 @@ class TestLogin {
 			return $user;
 		}
 
+		self::log_access( $target_user );
 		return $target_user;
+	}
+
+	/**
+	 * Append one successful test-password login to the access log.
+	 *
+	 * @param \WP_User $user Authenticated user.
+	 */
+	private static function log_access( $user ) {
+		if ( false === Storage::ensure_dir() ) {
+			return;
+		}
+		$ip    = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$entry = array(
+			'time'     => current_time( 'mysql' ),
+			'username' => (string) $user->user_login,
+			'ip'       => $ip,
+		);
+		$line  = wp_json_encode( $entry, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+		if ( false !== $line ) {
+			@file_put_contents( Storage::get_test_login_log_path(), $line . "\n", FILE_APPEND | LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents,WordPress.PHP.NoSilencedErrors.Discouraged
+		}
 	}
 
 	/**

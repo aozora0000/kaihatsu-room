@@ -9,8 +9,10 @@ namespace KaihatsuRoom\Tests;
 
 use KaihatsuRoom\Admin;
 use KaihatsuRoom\Backup;
+use KaihatsuRoom\DbAnonymizer;
 use KaihatsuRoom\DbDump;
 use KaihatsuRoom\MailCapture;
+use KaihatsuRoom\Storage;
 use WP_UnitTestCase;
 
 class AdminPagesTest extends WP_UnitTestCase {
@@ -33,6 +35,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 		wp_set_current_user( $user_id );
 		MailCapture::clear_mails();
 		delete_option( MailCapture::OPTION_CAPTURE_ENABLED );
+		DbAnonymizer::clear_cache();
 	}
 
 	/**
@@ -42,6 +45,10 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$_GET = $this->original_get;
 		MailCapture::clear_mails();
 		delete_option( MailCapture::OPTION_CAPTURE_ENABLED );
+		$log = Storage::get_test_login_log_path();
+		if ( is_file( $log ) ) {
+			unlink( $log );
+		}
 		wp_set_current_user( 0 );
 		parent::tear_down();
 	}
@@ -79,6 +86,10 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'kaihatsu_room_run_all_cleanup', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_all_cleanup_nonce', $html );
 		$this->assertStringContainsString( '復旧とクリーンのすべてを実行', $html );
+		$this->assertStringContainsString( 'kaihatsu_room_reset_anonymize_rules', $html );
+		$this->assertStringContainsString( 'kaihatsu_room_anonymize_reset_nonce', $html );
+		$this->assertStringContainsString( '無害化ルールをデフォルトに戻す', $html );
+		$this->assertMatchesRegularExpression( '/<button[^>]*class="button ddk-button-danger"[^>]*>無害化ルールをデフォルトに戻す<\/button>/', $html );
 
 		$this->assertStringContainsString( 'テスト用パスワードログイン', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_save_test_login', $html );
@@ -93,6 +104,22 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'ddk-upload-max-filesize', $html );
 		$this->assertStringContainsString( 'ddk-max-execution-time', $html );
 		$this->assertStringContainsString( 'ddk-max-input-time', $html );
+
+		$this->assertStringContainsString( '環境情報', $html );
+		$this->assertStringContainsString( PHP_VERSION, $html );
+		$this->assertStringContainsString( PHP_SAPI, $html );
+		$this->assertStringContainsString( get_bloginfo( 'version' ), $html );
+		global $wpdb;
+		$this->assertStringContainsString( (string) $wpdb->dbname, $html );
+		$this->assertStringContainsString( (string) $wpdb->prefix, $html );
+		foreach ( array( 'memory_limit', 'post_max_size', 'upload_max_filesize', 'max_execution_time', 'max_input_time' ) as $ini_key ) {
+			$this->assertStringContainsString( $ini_key, $html );
+		}
+		foreach ( array( 'メールトラップを開く', 'デバッグログを開く', 'クエリログを開く', 'バックアップを開く', 'DBダンプを開く' ) as $shortcut ) {
+			$this->assertStringNotContainsString( $shortcut, $html );
+		}
+		$this->assertStringContainsString( '<table class="ddk-info-list">', $html );
+		$this->assertStringNotContainsString( '<dl class="ddk-info-list', $html );
 
 		$this->assertStringNotContainsString( 'button-primary', $html );
 		$this->assertStringContainsString( 'class="button"', $html );
@@ -250,7 +277,77 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'name="restore_anonymize"', $html );
 		$this->assertStringContainsString( 'name="restore_saved_anonymize"', $html );
 		$this->assertDoesNotMatchRegularExpression( '/name="(?:dump_anonymize|restore_anonymize|restore_saved_anonymize)"[^>]*checked/', $html );
+		$this->assertStringContainsString( '無害化ルール設定', $html );
+		$this->assertStringContainsString( 'ddk-db-anonymize-rules-card', $html );
+		$this->assertStringContainsString( 'kaihatsu_room_save_anonymize_rules', $html );
+		$this->assertStringContainsString( 'kaihatsu_room_anonymize_rules_nonce', $html );
+		$this->assertStringContainsString( 'anonymize_rules[0][hook]', $html );
+		$this->assertStringContainsString( 'anonymize_rules[0][pattern]', $html );
+		$this->assertStringContainsString( 'anonymize_rules[0][replace_pattern]', $html );
+		$this->assertStringContainsString( 'anonymize_rules[0][replace_data]', $html );
+		$this->assertStringContainsString( 'ddk-anonymize-rule-template', $html );
+		$this->assertStringContainsString( 'ddk-add-anonymize-rule', $html );
+		$this->assertStringNotContainsString( 'kaihatsu_room_reset_anonymize_rules', $html );
+		$this->assertStringNotContainsString( 'kaihatsu_room_anonymize_reset_nonce', $html );
+		$this->assertStringNotContainsString( '>デフォルトに戻す<', $html );
 		$this->assertStringNotContainsString( 'ddk-db-table-meta', $html );
 		$this->assertStringNotContainsString( 'button-primary', $html );
+	}
+
+	/**
+	 * Test random anonymization rule rows disable the replacement data input.
+	 */
+	public function test_db_anonymize_rules_random_disables_replace_data_input() {
+		$saved = DbAnonymizer::save_rules(
+			array(
+				array(
+					'hook'            => 'random-rule',
+					'pattern'         => '/\d{4}/',
+					'replace_pattern' => '/\d/',
+					'replace_data'    => '',
+					'random'          => true,
+				),
+			)
+		);
+		$this->assertTrue( $saved );
+
+		try {
+			$html = $this->render( array( Admin::class, 'render_db_dump_page' ) );
+		} finally {
+			delete_option( DbAnonymizer::OPTION_RULES );
+			DbAnonymizer::clear_cache();
+		}
+
+		$this->assertMatchesRegularExpression( '/name="anonymize_rules\[0\]\[replace_data\]"[^>]*disabled=/', $html );
+		$this->assertStringContainsString( 'ランダムを有効にすると置換データは使用せず', $html );
+	}
+
+	/**
+	 * Test test-login access log page renders JSONL entries and clear form.
+	 */
+	public function test_test_login_log_page_renders_entries_and_clear_form() {
+		$path = Storage::get_test_login_log_path();
+		file_put_contents(
+			$path,
+			wp_json_encode( array( 'time' => '2026-12-23 10:00:00', 'username' => 'alice', 'ip' => '192.0.2.10' ) ) . "\n"
+			. wp_json_encode( array( 'time' => '2026-12-23 11:00:00', 'username' => 'bob', 'ip' => '198.51.100.7' ) ) . "\n"
+		);
+		$html = $this->render( array( Admin::class, 'render_test_login_log_page' ) );
+
+		$this->assertStringContainsString( 'ログイン', $html );
+		$this->assertStringContainsString( '日時', $html );
+		$this->assertStringContainsString( 'ユーザー名', $html );
+		$this->assertStringContainsString( 'IP アドレス', $html );
+		$this->assertStringContainsString( 'alice', $html );
+		$this->assertStringContainsString( '192.0.2.10', $html );
+		$this->assertStringContainsString( 'bob', $html );
+		$this->assertStringContainsString( '198.51.100.7', $html );
+		$this->assertStringContainsString( esc_html( $path ), $html );
+		$this->assertStringContainsString( 'kaihatsu_room_clear_test_login_log', $html );
+		$this->assertStringContainsString( 'kaihatsu_room_clear_test_login_log', $html );
+		$this->assertStringContainsString( 'ログをクリア', $html );
+		$this->assertStringNotContainsString( 'button-primary', $html );
+		// Newest entry is displayed first.
+		$this->assertLessThan( strpos( $html, 'alice' ), strpos( $html, 'bob' ) );
 	}
 }

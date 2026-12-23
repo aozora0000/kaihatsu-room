@@ -7,6 +7,14 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
+$kaihatsu_room_autoloader = __DIR__ . '/src/Autoloader.php';
+if ( is_file( $kaihatsu_room_autoloader ) ) {
+	require_once $kaihatsu_room_autoloader;
+	\KaihatsuRoom\Autoloader::register();
+	\KaihatsuRoom\WpConfig::restore();
+	\KaihatsuRoom\PhpIni::restore( 'all' );
+}
+
 delete_option( 'kaihatsu_room_db_version' );
 delete_option( 'kaihatsu_room_backup_dirs' );
 delete_option( 'kaihatsu_room_mail_capture_enabled' );

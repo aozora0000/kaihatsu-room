@@ -439,6 +439,18 @@ class BackupTest extends WP_UnitTestCase {
 		$this->assertStringStartsWith( $base . '-' . $name_b, $custom[1]['file'] );
 	}
 
+	public function test_suggest_destination_accepts_precomputed_original() {
+		list( $name, $abs ) = $this->make_upload_dir( array( 'one.txt' => 'one' ) );
+		$relative            = Backup::normalize_dir( $abs );
+		$result              = Backup::create_archive( array( $relative ), 'ddk-suggest-' . $name );
+		$this->assertNotWPError( $result );
+		$this->created_archives[] = $result['file'];
+
+		$this->assertSame( 'wp-content/uploads', Backup::suggest_destination( $result['file'], 'wp-content/uploads' ) );
+		$this->assertSame( '.', Backup::suggest_destination( $result['file'], '.' ) );
+		$this->assertSame( $relative, Backup::suggest_destination( $result['file'], $relative ) );
+	}
+
 	public function test_missing_metadata_falls_back_to_unique_restore_directory() {
 		list( $name, $abs ) = $this->make_upload_dir( array( 'one.txt' => 'one' ) );
 		$relative           = Backup::normalize_dir( $abs );

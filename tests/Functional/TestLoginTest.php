@@ -7,6 +7,7 @@
 
 namespace KaihatsuRoom\Tests;
 
+use KaihatsuRoom\Storage;
 use KaihatsuRoom\TestLogin;
 use WP_Error;
 use WP_UnitTestCase;
@@ -27,6 +28,10 @@ class TestLoginTest extends WP_UnitTestCase {
 	 */
 	public function tear_down() {
 		$this->delete_settings();
+		$log = Storage::get_test_login_log_path();
+		if ( is_file( $log ) ) {
+			unlink( $log );
+		}
 		parent::tear_down();
 	}
 
@@ -176,9 +181,70 @@ class TestLoginTest extends WP_UnitTestCase {
 			)
 		);
 		$allowed    = get_userdata( $allowed_id );
-		TestLogin::save_settings( true, '', array( $allowed_id ) );
+		$result     = TestLogin::save_settings( true, '', array( $allowed_id ) );
 
+		$this->assertWPError( $result );
+		$this->assertSame( 'test_login_password_required', $result->get_error_code() );
+		$this->assertFalse( TestLogin::is_enabled() );
+		$this->assertSame( '', TestLogin::get_password() );
 		$this->assertNull( TestLogin::authenticate( null, $allowed->user_login, '' ) );
 		$this->assertNotInstanceOf( WP_User::class, apply_filters( 'authenticate', null, $allowed->user_login, '' ) );
+	}
+
+	/**
+	 * Test saving disabled with an empty password is allowed.
+	 */
+	public function test_disabled_with_empty_password_is_allowed() {
+		$allowed_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$result     = TestLogin::save_settings( false, '', array( $allowed_id ) );
+
+		$this->assertTrue( $result );
+		$this->assertFalse( TestLogin::is_enabled() );
+		$this->assertSame( '', TestLogin::get_password() );
+		$this->assertSame( array( $allowed_id ), TestLogin::get_user_ids() );
+	}
+
+	/**
+	 * Test disable() turns the filter off and removes password/users.
+	 */
+	public function test_disable_turns_off_and_clears_settings() {
+		$allowed_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$this->assertTrue( TestLogin::save_settings( true, 'temp_pass_123', array( $allowed_id ) ) );
+		$this->assertTrue( TestLogin::is_enabled() );
+
+		TestLogin::disable();
+
+		$this->assertFalse( TestLogin::is_enabled() );
+		$this->assertSame( '', TestLogin::get_password() );
+		$this->assertSame( array(), TestLogin::get_user_ids() );
+	}
+
+	/**
+	 * Test successful test-password login writes time, username, and IP to the access log.
+	 */
+	public function test_successful_login_writes_access_log() {
+		$allowed_id               = self::factory()->user->create( array( 'role' => 'subscriber', 'user_login' => 'log-target' ) );
+		$allowed                  = get_userdata( $allowed_id );
+		$original_remote          = isset( $_SERVER['REMOTE_ADDR'] ) ? $_SERVER['REMOTE_ADDR'] : null;
+		$_SERVER['REMOTE_ADDR']   = '203.0.113.9';
+		$this->assertTrue( TestLogin::save_settings( true, 'temp_pass_123', array( $allowed_id ) ) );
+		$result = TestLogin::authenticate( null, $allowed->user_login, 'temp_pass_123' );
+		$this->assertInstanceOf( WP_User::class, $result );
+
+		$log = Storage::get_test_login_log_path();
+		$this->assertFileExists( $log );
+		$lines = file( $log, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES );
+		$this->assertCount( 1, $lines );
+		$entry = json_decode( $lines[0], true );
+		$this->assertIsArray( $entry );
+		$this->assertNotEmpty( $entry['time'] );
+		$this->assertSame( 'log-target', $entry['username'] );
+		$this->assertSame( '203.0.113.9', $entry['ip'] );
+
+		if ( null === $original_remote ) {
+			unset( $_SERVER['REMOTE_ADDR'] );
+		} else {
+			$_SERVER['REMOTE_ADDR'] = $original_remote;
+		}
 	}
 }

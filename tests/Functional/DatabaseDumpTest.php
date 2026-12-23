@@ -7,6 +7,7 @@
 
 namespace KaihatsuRoom\Tests;
 
+use KaihatsuRoom\DbAnonymizer;
 use KaihatsuRoom\DbDump;
 use KaihatsuRoom\ZipReader;
 use WP_UnitTestCase;
@@ -31,6 +32,7 @@ class DatabaseDumpTest extends WP_UnitTestCase {
 
 	public function set_up() {
 		parent::set_up();
+		DbAnonymizer::clear_cache();
 		global $wpdb;
 		$this->table = $wpdb->prefix . 'ddk_dump_' . strtolower( wp_generate_password( 6, false ) );
 		$charset     = $wpdb->get_charset_collate();
@@ -56,6 +58,7 @@ class DatabaseDumpTest extends WP_UnitTestCase {
 		foreach ( $this->created_dumps as $file ) {
 			DbDump::delete_dump( $file );
 		}
+		DbAnonymizer::clear_cache();
 		parent::tear_down();
 	}
 

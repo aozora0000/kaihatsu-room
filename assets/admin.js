@@ -530,11 +530,109 @@
 		} );
 	}
 
+	function initDbAnonymizeRules() {
+		var form = document.getElementById( 'ddk-db-anonymize-rules-form' );
+		var tbody = form ? form.querySelector( 'tbody' ) : null;
+		var template = document.getElementById( 'ddk-anonymize-rule-template' );
+		var addButton = document.getElementById( 'ddk-add-anonymize-rule' );
+		if ( ! form || ! tbody || ! template || ! addButton ) {
+			return;
+		}
+		var nextIndex = tbody.querySelectorAll( '.ddk-anonymize-rule-row' ).length;
+
+		function syncRandomState( row ) {
+			var random = row.querySelector( 'input[name$="[random]"]' );
+			var data = row.querySelector( 'input[name$="[replace_data]"]' );
+			if ( random && data ) {
+				data.disabled = random.checked;
+			}
+		}
+
+		tbody.querySelectorAll( '.ddk-anonymize-rule-row' ).forEach( syncRandomState );
+		tbody.addEventListener( 'change', function ( event ) {
+			var target = event.target;
+			if ( target && target.matches && target.matches( 'input[name$="[random]"]' ) ) {
+				var row = target.closest( '.ddk-anonymize-rule-row' );
+				if ( row ) {
+					syncRandomState( row );
+				}
+			}
+		} );
+
+		addButton.addEventListener( 'click', function () {
+			var holder = document.createElement( 'tbody' );
+			holder.innerHTML = template.innerHTML.replace( /__INDEX__/g, String( nextIndex++ ) ).trim();
+			var row = holder.querySelector( '.ddk-anonymize-rule-row' );
+			if ( row ) {
+				tbody.appendChild( row );
+				syncRandomState( row );
+			}
+		} );
+
+		form.addEventListener( 'click', function ( event ) {
+			var remove = event.target.closest ? event.target.closest( '.ddk-remove-anonymize-rule' ) : null;
+			if ( ! remove ) {
+				return;
+			}
+			var row = remove.closest( '.ddk-anonymize-rule-row' );
+			if ( row && row.parentNode ) {
+				row.parentNode.removeChild( row );
+			}
+		} );
+	}
+
+	function initTestLoginGuard() {
+		var enabled = document.getElementById( 'ddk-test-login-enabled' );
+		var password = document.getElementById( 'ddk-test-login-password' );
+		if ( ! enabled || ! password ) {
+			return;
+		}
+		var form = enabled.closest( 'form' );
+
+		function updateState() {
+			var wrap = enabled.closest( '.ddk-switch' );
+			var state = wrap ? wrap.querySelector( '.ddk-switch__state' ) : null;
+			if ( state ) {
+				state.textContent = enabled.checked ? 'ON' : 'OFF';
+			}
+		}
+
+		function showPasswordRequired() {
+			enabled.checked = false;
+			updateState();
+			window.alert( 'テスト用パスワードを入力するとログインフィルターを ON にできます。' );
+		}
+
+		enabled.addEventListener( 'change', function () {
+			if ( enabled.checked && '' === password.value.trim() ) {
+				showPasswordRequired();
+			}
+		} );
+
+		password.addEventListener( 'input', function () {
+			if ( enabled.checked && '' === password.value.trim() ) {
+				enabled.checked = false;
+				updateState();
+			}
+		} );
+
+		if ( form ) {
+			form.addEventListener( 'submit', function ( event ) {
+				if ( enabled.checked && '' === password.value.trim() ) {
+					event.preventDefault();
+					showPasswordRequired();
+				}
+			} );
+		}
+	}
+
 	document.addEventListener( 'DOMContentLoaded', function () {
 		initSwitches();
 		initViewers();
 		initSelect2();
 		initDbDump();
+		initDbAnonymizeRules();
 		initBackupExtract();
+		initTestLoginGuard();
 	} );
 } )();

@@ -690,9 +690,6 @@ class Backup {
 					if ( '' === $inner ) {
 						continue;
 					}
-					if ( $ignore->is_ignored( $inner, $item->isDir() ) ) {
-						continue;
-					}
 					$entry = '' !== $root ? $root . '/' . $inner : $inner;
 					if ( $item->isDir() ) {
 						$zip->add_directory( $entry );
@@ -883,11 +880,14 @@ class Backup {
 	 * the backup can be restored in place. Falls back to a unique restore
 	 * directory when metadata is unavailable.
 	 *
-	 * @param string $filename ZIP filename.
+	 * @param string      $filename ZIP filename.
+	 * @param string|null $original Optional precomputed original destination.
 	 * @return string Root-relative destination path.
 	 */
-	public static function suggest_destination( $filename ) {
-		$original = self::get_original_destination( $filename );
+	public static function suggest_destination( $filename, $original = null ) {
+		if ( null === $original ) {
+			$original = self::get_original_destination( $filename );
+		}
 		if ( '' !== $original ) {
 			return $original;
 		}

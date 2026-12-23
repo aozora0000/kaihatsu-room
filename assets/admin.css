@@ -29,29 +29,32 @@
 
 /* Info card */
 .ddk-info-list {
+	border-collapse: collapse;
 	margin: 0;
+	width: 100%;
 }
 
-.ddk-info-list > div {
+.ddk-info-list tr {
 	border-bottom: 1px dashed #f0f0f1;
-	display: grid;
-	gap: 12px;
-	grid-template-columns: 130px minmax(0, 1fr);
-	padding: 8px 0;
 }
 
-.ddk-info-list > div:last-child {
+.ddk-info-list tr:last-child {
 	border-bottom: 0;
 }
 
-.ddk-info-list dt {
+.ddk-info-list th {
 	color: #50575e;
 	font-weight: 600;
+	padding: 8px 12px 8px 0;
+	text-align: left;
+	vertical-align: top;
+	width: 130px;
 }
 
-.ddk-info-list dd {
-	margin: 0;
+.ddk-info-list td {
 	min-width: 0;
+	padding: 8px 0;
+	vertical-align: top;
 	word-break: break-all;
 }
 
@@ -200,6 +203,25 @@
 
 .ddk-db-action-row .ddk-submit {
 	margin: 0 !important;
+}
+
+.ddk-db-anonymize-rules-wrap {
+	overflow-x: auto;
+}
+
+.ddk-db-anonymize-rules-table td {
+	vertical-align: top;
+}
+
+.ddk-db-anonymize-rules-table input[type="text"] {
+	min-width: 180px;
+	width: 100%;
+}
+
+.ddk-db-anonymize-rules-table input[type="text"]:disabled {
+	background: #f0f0f1;
+	color: #8c8f94;
+	opacity: 0.7;
 }
 
 .ddk-revert-actions {
@@ -916,9 +938,15 @@
 }
 
 @media (max-width: 782px) {
-	.ddk-info-list > div {
-		grid-template-columns: 1fr;
-		gap: 2px;
+	.ddk-info-list th,
+	.ddk-info-list td {
+		display: block;
+		padding: 4px 0;
+		width: auto;
+	}
+
+	.ddk-info-list th {
+		padding-top: 8px;
 	}
 
 	.ddk-settings-table th {

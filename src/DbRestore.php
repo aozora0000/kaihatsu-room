@@ -295,20 +295,15 @@ class DbRestore {
 		}
 
 		try {
-			$meta = self::analyze_file( $work_path );
-			if ( is_wp_error( $meta ) ) {
-				return $meta;
-			}
-
 			global $wpdb;
 			$dbh = $wpdb->dbh;
 			if ( ! $dbh instanceof \mysqli ) {
 				return new WP_Error( 'restore_unsupported', 'この環境では DB リストアに必要な mysqli 機能を利用できません。' );
 			}
 
-			$validation = self::validate_on_scratch_tables( $dbh, $work_path, $meta );
-			if ( is_wp_error( $validation ) ) {
-				return $validation;
+			$meta = self::analyze_and_validate_on_scratch_tables( $dbh, $work_path );
+			if ( is_wp_error( $meta ) ) {
+				return $meta;
 			}
 
 			$backup = null;
@@ -421,6 +416,151 @@ class DbRestore {
 			'statements' => $count,
 			'bytes'      => $bytes,
 		);
+	}
+
+	/**
+	 * Run the static audit and scratch-table validation in one SQL pass.
+	 *
+	 * Original tables are never touched during this phase. Scratch tables are
+	 * always removed and session settings restored in the finally block.
+	 *
+	 * @param \mysqli $dbh      Database connection.
+	 * @param string  $sql_path SQL file path.
+	 * @return array|WP_Error Analysis metadata on success.
+	 */
+	private static function analyze_and_validate_on_scratch_tables( $dbh, $sql_path ) {
+		$state       = self::get_session_state( $dbh );
+		$prefix      = 'ddk_rst_' . strtolower( wp_generate_password( 8, false ) ) . '_';
+		$scratch     = array();
+		$counter     = 0;
+		$create      = array();
+		$drop        = array();
+		$insert      = array();
+		$count       = 0;
+		$bytes       = 0;
+		$current_line = 0;
+		$existing    = null;
+
+		try {
+			self::run_query( $dbh, 'SET SESSION FOREIGN_KEY_CHECKS = 0' );
+			try {
+				foreach ( self::read_statements( $sql_path ) as $statement ) {
+					$current_line = (int) $statement['line'];
+					++$count;
+					$bytes += strlen( $statement['sql'] );
+					$kind   = self::classify_statement( $statement['sql'], $statement['line'] );
+					if ( is_wp_error( $kind ) ) {
+						return $kind;
+					}
+					if ( 'set' === $kind['type'] ) {
+						$error = self::run_validation_query( $dbh, $statement['sql'], $current_line );
+						if ( is_wp_error( $error ) ) {
+							return $error;
+						}
+						continue;
+					}
+					if ( 'drop' === $kind['type'] ) {
+						$drop[ $kind['table'] ] = true;
+						continue;
+					}
+					$table = $kind['table'];
+					if ( 'create' === $kind['type'] ) {
+						if ( isset( $create[ $table ] ) ) {
+							return new WP_Error( 'restore_duplicate_table', sprintf( '同じテーブルの CREATE TABLE が複数あります（%d 行目）: %s', $statement['line'], $table ) );
+						}
+						$create[ $table ] = true;
+						if ( ! isset( $scratch[ $table ] ) ) {
+							$scratch[ $table ] = $prefix . (string) ++$counter;
+						}
+						$rewritten = self::rewrite_create_table( $statement['sql'], $scratch[ $table ] );
+						if ( null === $rewritten ) {
+							return new WP_Error( 'restore_validation_failed', sprintf( 'SQL の検証用書き換えに失敗しました（%d 行目）', $current_line ) );
+						}
+						$error = self::run_validation_query( $dbh, $rewritten, $current_line );
+						if ( is_wp_error( $error ) ) {
+							return $error;
+						}
+						continue;
+					}
+
+					$insert[ $table ] = true;
+					if ( ! isset( $scratch[ $table ] ) ) {
+						if ( null === $existing ) {
+							$existing = DbDump::get_tables();
+						}
+						if ( ! in_array( $table, $existing, true ) ) {
+							return new WP_Error( 'restore_unknown_table', sprintf( 'INSERT 先のテーブルが存在しません: %s', $table ) );
+						}
+						$scratch[ $table ] = $prefix . (string) ++$counter;
+						$error             = self::run_validation_query(
+							$dbh,
+							'CREATE TABLE ' . self::quote_identifier( $scratch[ $table ] ) . ' LIKE ' . self::quote_identifier( $table ),
+							$current_line
+						);
+						if ( is_wp_error( $error ) ) {
+							return $error;
+						}
+					}
+					$rewritten = self::rewrite_insert_table( $statement['sql'], $scratch[ $table ] );
+					if ( null === $rewritten ) {
+						return new WP_Error( 'restore_validation_failed', sprintf( 'SQL の検証用書き換えに失敗しました（%d 行目）', $current_line ) );
+					}
+					$error = self::run_validation_query( $dbh, $rewritten, $current_line );
+					if ( is_wp_error( $error ) ) {
+						return $error;
+					}
+				}
+			} catch ( RuntimeException $e ) {
+				return new WP_Error( 'restore_invalid_sql', $e->getMessage() );
+			}
+		} finally {
+			try {
+				self::run_query( $dbh, 'SET SESSION FOREIGN_KEY_CHECKS = 0' );
+				foreach ( $scratch as $scratch_table ) {
+					self::run_query( $dbh, 'DROP TABLE IF EXISTS ' . self::quote_identifier( $scratch_table ) );
+				}
+			} catch ( RuntimeException $e ) {
+				unset( $e );
+			}
+			self::restore_session_state( $dbh, $state );
+		}
+
+		if ( $count < 1 ) {
+			return new WP_Error( 'restore_empty', '復元できる SQL ステートメントが見つかりません。' );
+		}
+		foreach ( array_keys( $drop ) as $table ) {
+			if ( ! isset( $create[ $table ] ) ) {
+				return new WP_Error( 'restore_drop_without_create', sprintf( 'CREATE TABLE を含まないテーブルは DROP できません: %s', $table ) );
+			}
+		}
+		if ( empty( $create ) && empty( $insert ) ) {
+			return new WP_Error( 'restore_empty', '復元できる SQL ステートメントが見つかりません。' );
+		}
+
+		return array(
+			'create'     => array_keys( $create ),
+			'drop'       => array_keys( $drop ),
+			'insert'     => array_keys( $insert ),
+			'statements' => $count,
+			'bytes'      => $bytes,
+		);
+	}
+
+	/**
+	 * Run one validation query and wrap failures with the current line number.
+	 *
+	 * @param \mysqli $dbh  Database connection.
+	 * @param string  $sql  SQL statement.
+	 * @param int     $line Source line number.
+	 * @return true|WP_Error
+	 */
+	private static function run_validation_query( $dbh, $sql, $line ) {
+		try {
+			self::run_query( $dbh, $sql );
+		} catch ( RuntimeException $e ) {
+			return new WP_Error( 'restore_validation_failed', sprintf( 'SQL の検証でエラーが発生しました（%d 行目付近）: %s', $line, $e->getMessage() ) );
+		}
+		return true;
 	}
 
 	/**

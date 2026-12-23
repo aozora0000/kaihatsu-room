@@ -42,6 +42,7 @@ class Admin {
 		add_action( 'admin_post_kaihatsu_room_clear_mails', array( __CLASS__, 'handle_clear_mails' ) );
 		add_action( 'admin_post_kaihatsu_room_save_mail_capture', array( __CLASS__, 'handle_save_mail_capture' ) );
 		add_action( 'admin_post_kaihatsu_room_save_test_login', array( __CLASS__, 'handle_save_test_login' ) );
+		add_action( 'admin_post_kaihatsu_room_clear_test_login_log', array( __CLASS__, 'handle_clear_test_login_log' ) );
 		add_action( 'admin_post_kaihatsu_room_send_test_mail', array( __CLASS__, 'handle_send_test_mail' ) );
 		add_action( 'admin_post_kaihatsu_room_export_mail', array( __CLASS__, 'handle_export_mail' ) );
 		add_action( 'admin_post_kaihatsu_room_download_debug_log', array( __CLASS__, 'handle_download_debug_log' ) );
@@ -60,6 +61,8 @@ class Admin {
 		add_action( 'admin_post_kaihatsu_room_check_saved_db_dump', array( __CLASS__, 'handle_check_saved_db_dump' ) );
 		add_action( 'admin_post_kaihatsu_room_restore_saved_db_dump', array( __CLASS__, 'handle_restore_saved_db_dump' ) );
 		add_action( 'admin_post_kaihatsu_room_restore_db', array( __CLASS__, 'handle_restore_db' ) );
+		add_action( 'admin_post_kaihatsu_room_save_anonymize_rules', array( __CLASS__, 'handle_save_anonymize_rules' ) );
+		add_action( 'admin_post_kaihatsu_room_reset_anonymize_rules', array( __CLASS__, 'handle_reset_anonymize_rules' ) );
 
 		add_action( 'wp_ajax_kaihatsu_room_get_debug_log', array( __CLASS__, 'ajax_debug_log' ) );
 		add_action( 'wp_ajax_kaihatsu_room_get_query_log', array( __CLASS__, 'ajax_query_log' ) );
@@ -84,10 +87,11 @@ class Admin {
 
 		$submenus = array(
 			array( '設定', '設定', 'kaihatsu-room', array( __CLASS__, 'render_settings_page' ) ),
-			array( '捕捉メール', '捕捉メール', 'kaihatsu-room-mails', array( __CLASS__, 'render_mails_page' ) ),
+			array( 'メールトラップ', 'メールトラップ', 'kaihatsu-room-mails', array( __CLASS__, 'render_mails_page' ) ),
 			array( 'デバッグログ', 'デバッグログ', 'kaihatsu-room-debug-log', array( __CLASS__, 'render_debug_log_page' ) ),
 			array( 'クエリログ', 'クエリログ', 'kaihatsu-room-query-log', array( __CLASS__, 'render_query_log_page' ) ),
-			array( 'ディレクトリバックアップ', 'ディレクトリバックアップ', 'kaihatsu-room-backups', array( __CLASS__, 'render_backups_page' ) ),
+			array( 'ログイン', 'ログイン', 'kaihatsu-room-test-login-log', array( __CLASS__, 'render_test_login_log_page' ) ),
+			array( 'バックアップ', 'バックアップ', 'kaihatsu-room-backups', array( __CLASS__, 'render_backups_page' ) ),
 			array( 'DBダンプ・リストア', 'DBダンプ・リストア', 'kaihatsu-room-db-dump', array( __CLASS__, 'render_db_dump_page' ) ),
 		);
 
@@ -206,6 +210,7 @@ class Admin {
 			'debug_log_cleared'      => array( 'success', 'デバッグログをクリアしました。' ),
 			'debug_log_test_written' => array( 'success', 'テストログを出力しました。' ),
 			'query_log_cleared'      => array( 'success', 'クエリログをクリアしました。' ),
+			'test_login_log_cleared' => array( 'success', 'ログイン履歴をクリアしました。' ),
 			'backup_dirs_saved'      => array( 'success', 'バックアップ対象ディレクトリを保存しました。' ),
 			'backup_created'         => array( 'success', 'ZIP バックアップを作成しました。' ),
 			'backup_extracted'       => array( 'success', 'ZIP バックアップを展開しました。' ),
@@ -215,6 +220,8 @@ class Admin {
 			'db_dump_deleted'        => array( 'success', 'DBダンプを削除しました。' ),
 			'db_dump_checked'        => array( 'success', 'DBダンプの SQL をチェックしました（テーブルは変更していません）。' ),
 			'db_restored'            => array( 'success', 'DBをリストアしました。' ),
+			'anonymize_rules_saved'  => array( 'success', '無害化ルールを保存しました。' ),
+			'anonymize_rules_reset'  => array( 'success', '無害化ルールをデフォルトに戻しました。' ),
 			'data_dir_cleaned'       => array( 'success', 'wp-content/kaihatsu-room をクリーンにしました。' ),
 			'all_cleanup_done'       => array( 'success', '復旧とクリーンをすべて実行しました。' ),
 		);
@@ -452,6 +459,7 @@ class Admin {
 			array(
 				'orderby' => 'login',
 				'order'   => 'ASC',
+				'fields'  => array( 'ID', 'user_login', 'display_name' ),
 			)
 		);
 		$php_ini_target       = 'htaccess' === $php_ini_state['target'] ? '.htaccess（Apache mod_php / php_value）' : '.user.ini（PHP-FPM・CGI など）';
@@ -512,9 +520,9 @@ class Admin {
 				'key'   => 'wp_debug_log',
 				'name'  => 'WP_DEBUG_LOG',
 				'value' => $state['WP_DEBUG_LOG'],
-				'code'  => "define( 'WP_DEBUG_LOG', " . ( $state['WP_DEBUG_LOG'] ? 'true' : 'false' ) . ' );',
+				'code'  => "define( 'WP_DEBUG_LOG', " . ( $state['WP_DEBUG_LOG'] ? "__DIR__ . '/wp-content/kaihatsu-room/debug.log'" : 'false' ) . ' );',
 				'label' => 'デバッグログ出力',
-				'desc'  => 'エラーログを wp-content/debug.log（またはカスタムパス）へ出力します。デバッグログ画面で閲覧できます。',
+				'desc'  => 'エラーログを wp-content/kaihatsu-room/debug.log へ出力します。デバッグログ画面で閲覧できます。',
 			),
 			array(
 				'key'   => 'savequeries',
@@ -533,49 +541,51 @@ class Admin {
 			<p class="ddk-lead">wp-config.php のデバッグ設定を ON / OFF します。保存した内容は次のリクエストから反映されます。</p>
 
 			<div class="ddk-card ddk-info-card">
-				<dl class="ddk-info-list">
-					<div>
-						<dt>設定ファイル</dt>
-						<dd><code><?php echo esc_html( '' !== $config_path ? $config_path : '(見つかりません)' ); ?></code>
-							<?php if ( '' !== $config_path ) : ?>
-								<span class="ddk-badge <?php echo $writable ? 'ddk-badge--ok' : 'ddk-badge--ng'; ?>">
-									<?php echo $writable ? '書き込み可' : '書き込み不可'; ?>
+				<table class="ddk-info-list">
+					<tbody>
+						<tr>
+							<th scope="row">設定ファイル</th>
+							<td><code><?php echo esc_html( '' !== $config_path ? $config_path : '(見つかりません)' ); ?></code>
+								<?php if ( '' !== $config_path ) : ?>
+									<span class="ddk-badge <?php echo $writable ? 'ddk-badge--ok' : 'ddk-badge--ng'; ?>">
+										<?php echo $writable ? '書き込み可' : '書き込み不可'; ?>
+									</span>
+								<?php endif; ?>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">バックアップ</th>
+							<td><code><?php echo esc_html( $backup_path ); ?></code>
+								<span class="ddk-muted">（初回保存時に自動作成・Web からアクセス不可）</span>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">PHP 実行設定</th>
+							<td><code><?php echo esc_html( $php_ini_state['path'] ); ?></code>
+								<span class="ddk-badge <?php echo $php_ini_state['writable'] ? 'ddk-badge--ok' : 'ddk-badge--ng'; ?>">
+									<?php echo $php_ini_state['writable'] ? '書き込み可' : '書き込み不可'; ?>
 								</span>
-							<?php endif; ?>
-						</dd>
-					</div>
-					<div>
-						<dt>バックアップ</dt>
-						<dd><code><?php echo esc_html( $backup_path ); ?></code>
-							<span class="ddk-muted">（初回保存時に自動作成・Web からアクセス不可）</span>
-						</dd>
-					</div>
-					<div>
-						<dt>PHP 実行設定</dt>
-						<dd><code><?php echo esc_html( $php_ini_state['path'] ); ?></code>
-							<span class="ddk-badge <?php echo $php_ini_state['writable'] ? 'ddk-badge--ok' : 'ddk-badge--ng'; ?>">
-								<?php echo $php_ini_state['writable'] ? '書き込み可' : '書き込み不可'; ?>
-							</span>
-							<span class="ddk-muted"><?php echo esc_html( $php_ini_target ); ?> / PHP_SAPI: <code><?php echo esc_html( $php_ini_state['sapi'] ); ?></code></span>
-						</dd>
-					</div>
-					<div>
-						<dt>捕捉メール</dt>
-						<dd><code><?php echo esc_html( MailCapture::get_mail_dir() ); ?></code>
-							<span class="ddk-badge <?php echo $capture_enabled ? 'ddk-badge--ok' : 'ddk-badge--ng'; ?>">
-								<?php echo $capture_enabled ? 'ON中' : 'OFF中'; ?>
-							</span>
-						</dd>
-					</div>
-					<div>
-						<dt>デバッグログ</dt>
-						<dd><code><?php echo esc_html( Storage::get_debug_log_path() ); ?></code></dd>
-					</div>
-					<div>
-						<dt>クエリログ</dt>
-						<dd><code><?php echo esc_html( Storage::get_query_log_path() ); ?></code></dd>
-					</div>
-				</dl>
+								<span class="ddk-muted"><?php echo esc_html( $php_ini_target ); ?> / PHP_SAPI: <code><?php echo esc_html( $php_ini_state['sapi'] ); ?></code></span>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">メールトラップ</th>
+							<td><code><?php echo esc_html( MailCapture::get_mail_dir() ); ?></code>
+								<span class="ddk-badge <?php echo $capture_enabled ? 'ddk-badge--ok' : 'ddk-badge--ng'; ?>">
+									<?php echo $capture_enabled ? 'ON中' : 'OFF中'; ?>
+								</span>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">デバッグログ</th>
+							<td><code><?php echo esc_html( Storage::get_debug_log_path() ); ?></code></td>
+						</tr>
+						<tr>
+							<th scope="row">クエリログ</th>
+							<td><code><?php echo esc_html( Storage::get_query_log_path() ); ?></code></td>
+						</tr>
+					</tbody>
+				</table>
 			</div>
 
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-card">
@@ -648,7 +658,7 @@ class Admin {
 										<span class="ddk-switch__track" aria-hidden="true"></span>
 										<span class="ddk-switch__state"><?php echo $test_login_enabled ? 'ON' : 'OFF'; ?></span>
 									</label>
-									<p class="description">ON にすると、<code>WP_DEBUG</code> が有効な環境で下で指定したユーザーがテスト用パスワードでログインできます。デフォルトは OFF です。</p>
+									<p class="description">ON にすると、<code>WP_DEBUG</code> が有効な環境で下で指定したユーザーがテスト用パスワードでログインできます。テスト用パスワードが空の場合は ON にできません。デフォルトは OFF です。</p>
 								</td>
 							</tr>
 							<tr>
@@ -658,7 +668,7 @@ class Admin {
 								</th>
 								<td>
 									<input type="text" class="regular-text" id="ddk-test-login-password" name="test_login_password" value="<?php echo esc_attr( $test_login_password ); ?>" autocomplete="off" placeholder="temp_pass_123">
-									<p class="description">平文で <code>wp_options</code> に保存されます。空の場合はテスト用パスワードでログインできません。</p>
+									<p class="description">平文で <code>wp_options</code> に保存されます。空の場合はテスト用パスワードでログインできず、ログインフィルターも ON にできません。</p>
 								</td>
 							</tr>
 							<tr>
@@ -745,7 +755,7 @@ class Admin {
 
 			<div class="ddk-card">
 				<h2>クリーン</h2>
-				<p class="ddk-lead">設定ファイルの復旧と <code>wp-content/kaihatsu-room</code> データディレクトリのクリーンを行います。<code>wp-config.php</code> は初回保存時のバックアップがあれば復元してバックアップファイルを削除し、バックアップが無い場合はプラグインの管理ブロックを削除します。<code>.htaccess</code> / <code>.user.ini</code> は当プラグインの管理ブロックのみを削除します（WordPress のリライト設定など他の記述は保持）。データディレクトリのクリーンは保護ファイル（<code>.htaccess</code> / <code>index.php</code>）を残し、ログ・捕捉メール・設定バックアップ・ディレクトリバックアップ・DBダンプを削除します。</p>
+				<p class="ddk-lead">設定ファイルの復旧と <code>wp-content/kaihatsu-room</code> データディレクトリのクリーンを行います。<code>wp-config.php</code> は初回保存時のバックアップがあれば復元してバックアップファイルを削除し、バックアップが無い場合はプラグインの管理ブロックを削除します。<code>.htaccess</code> / <code>.user.ini</code> は当プラグインの管理ブロックのみを削除します（WordPress のリライト設定など他の記述は保持）。データディレクトリのクリーンは保護ファイル（<code>.htaccess</code> / <code>index.php</code>）を残し、ログ・メールトラップ・設定バックアップ・バックアップ・DBダンプを削除します。</p>
 				<div class="ddk-revert-actions">
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return window.confirm('wp-config.php を復旧しますか？');">
 						<input type="hidden" name="action" value="kaihatsu_room_restore_wp_config">
@@ -764,25 +774,60 @@ class Admin {
 						<?php wp_nonce_field( 'kaihatsu_room_restore_php_ini', 'kaihatsu_room_restore_php_ini_nonce' ); ?>
 						<button type="submit" class="button">.user.ini を復旧</button>
 					</form>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-clean-form" onsubmit="return window.confirm('wp-content/kaihatsu-room 内のログ・捕捉メール・設定バックアップ・ディレクトリバックアップ・DBダンプをすべて削除します。よろしいですか？');">
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-clean-form" onsubmit="return window.confirm('wp-content/kaihatsu-room 内のログ・メールトラップ・設定バックアップ・バックアップ・DBダンプをすべて削除します。よろしいですか？');">
 						<input type="hidden" name="action" value="kaihatsu_room_clean_data_dir">
 						<?php wp_nonce_field( 'kaihatsu_room_clean_data_dir', 'kaihatsu_room_clean_data_nonce' ); ?>
 						<button type="submit" class="button ddk-button-danger">wp-content/kaihatsu-room をクリーン</button>
 					</form>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return window.confirm('wp-config.php / .htaccess / .user.ini を復旧し、wp-content/kaihatsu-room 内のログ・捕捉メール・設定バックアップ・ディレクトリバックアップ・DBダンプをすべて削除します。よろしいですか？');">
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return window.confirm('wp-config.php / .htaccess / .user.ini を復旧し、wp-content/kaihatsu-room 内のログ・メールトラップ・設定バックアップ・バックアップ・DBダンプをすべて削除します。よろしいですか？');">
 						<input type="hidden" name="action" value="kaihatsu_room_run_all_cleanup">
 						<?php wp_nonce_field( 'kaihatsu_room_run_all_cleanup', 'kaihatsu_room_all_cleanup_nonce' ); ?>
 						<button type="submit" class="button ddk-button-danger">復旧とクリーンのすべてを実行</button>
 					</form>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return window.confirm('無害化ルールを現在のデフォルトに戻しますか？');">
+						<input type="hidden" name="action" value="kaihatsu_room_reset_anonymize_rules">
+						<?php wp_nonce_field( 'kaihatsu_room_reset_anonymize_rules', 'kaihatsu_room_anonymize_reset_nonce' ); ?>
+						<button type="submit" class="button ddk-button-danger">無害化ルールをデフォルトに戻す</button>
+					</form>
 				</div>
 			</div>
 
-			<div class="ddk-card ddk-shortcuts">
-				<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=kaihatsu-room-mails' ) ); ?>">捕捉メールを開く</a>
-				<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=kaihatsu-room-debug-log' ) ); ?>">デバッグログを開く</a>
-				<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=kaihatsu-room-query-log' ) ); ?>">クエリログを開く</a>
-				<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=kaihatsu-room-backups' ) ); ?>">ディレクトリバックアップを開く</a>
-				<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=kaihatsu-room-db-dump' ) ); ?>">DBダンプを開く</a>
+			<?php
+			global $wpdb;
+			$server_software   = isset( $_SERVER['SERVER_SOFTWARE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ) ) : '';
+			$db_server_version = method_exists( $wpdb, 'db_server_info' ) ? $wpdb->db_server_info() : $wpdb->db_version();
+			if ( ! is_string( $db_server_version ) || '' === $db_server_version ) {
+				$db_server_version = (string) $wpdb->db_version();
+			}
+			$environment_rows = array(
+				'PHP バージョン'            => PHP_VERSION,
+				'PHP SAPI'                  => PHP_SAPI,
+				'サーバーソフトウェア'      => '' !== $server_software ? $server_software : '(不明)',
+				'OS'                        => PHP_OS_FAMILY . ' (' . PHP_OS . ')',
+				'WordPress バージョン'      => get_bloginfo( 'version' ),
+				'DB サーバーバージョン'     => '' !== $db_server_version ? $db_server_version : '(不明)',
+				'DB 名'                     => (string) $wpdb->dbname,
+				'テーブルプレフィックス'    => (string) $wpdb->prefix,
+				'DB 文字コード / 照合順序'  => (string) $wpdb->charset . ' / ' . (string) $wpdb->collate,
+				'memory_limit'              => (string) ini_get( 'memory_limit' ),
+				'post_max_size'             => (string) ini_get( 'post_max_size' ),
+				'upload_max_filesize'       => (string) ini_get( 'upload_max_filesize' ),
+				'max_execution_time'        => (string) ini_get( 'max_execution_time' ),
+				'max_input_time'            => (string) ini_get( 'max_input_time' ),
+			);
+			?>
+			<div class="ddk-card">
+				<h2>環境情報</h2>
+				<table class="ddk-info-list">
+					<tbody>
+						<?php foreach ( $environment_rows as $label => $value ) : ?>
+							<tr>
+								<th scope="row"><?php echo esc_html( $label ); ?></th>
+								<td><code><?php echo esc_html( $value ); ?></code></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
 			</div>
 		</div>
 		<?php
@@ -849,7 +894,11 @@ class Admin {
 		$password = isset( $_POST['test_login_password'] ) ? sanitize_text_field( wp_unslash( $_POST['test_login_password'] ) ) : '';
 		$users    = isset( $_POST['test_login_users'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['test_login_users'] ) ) : array();
 
-		TestLogin::save_settings( $enabled, $password, $users );
+		$result = TestLogin::save_settings( $enabled, $password, $users );
+		if ( is_wp_error( $result ) ) {
+			self::store_error( $result->get_error_message() );
+			self::redirect( 'kaihatsu-room', array( 'ddk_error' => 1 ) );
+		}
 		self::redirect( 'kaihatsu-room', array( 'ddk_notice' => 'test_login_saved' ) );
 	}
 
@@ -954,14 +1003,15 @@ class Admin {
 			return;
 		}
 
-		$mails           = array_reverse( MailCapture::get_mails( 100 ) );
-		$count           = MailCapture::count_mails();
+		$mail_list       = MailCapture::get_mail_list( 100 );
+		$mails           = array_reverse( $mail_list['mails'] );
+		$count           = $mail_list['count'];
 		$capture_enabled = MailCapture::is_enabled();
 
 		self::render_notices();
 		?>
 		<div class="wrap ddk-wrap">
-			<h1>捕捉メール <span class="ddk-count"><?php echo esc_html( number_format_i18n( $count ) ); ?> 件</span></h1>
+			<h1>メールトラップ <span class="ddk-count"><?php echo esc_html( number_format_i18n( $count ) ); ?> 件</span></h1>
 			<p class="ddk-lead">テストメール捕捉設定が ON のとき、wp_mail() の送信は <code>pre_wp_mail</code> フィルターで横取りされ、実際には送信されずに <code>wp-content/kaihatsu-room/email</code> へ .eml ファイルとして保存されます。</p>
 
 			<div class="ddk-card ddk-actions-card">
@@ -1104,37 +1154,39 @@ class Admin {
 			</h1>
 
 			<div class="ddk-card">
-				<dl class="ddk-info-list ddk-mail-meta">
-					<div><dt>ファイル</dt><dd><code><?php echo esc_html( (string) $mail->id ); ?></code></dd></div>
-					<div><dt>日時</dt><dd><?php echo esc_html( $mail->created_at ); ?></dd></div>
-					<div><dt>宛先</dt><dd><?php echo esc_html( implode( ', ', $to ) ); ?></dd></div>
-					<div><dt>件名</dt><dd><?php echo esc_html( '' !== $mail->subject ? $mail->subject : '(件名なし)' ); ?></dd></div>
-					<?php if ( ! empty( $headers ) ) : ?>
-						<div>
-							<dt>ヘッダー</dt>
-							<dd>
-								<ul class="ddk-plain-list">
-									<?php foreach ( $headers as $header ) : ?>
-										<li><code><?php echo esc_html( $header ); ?></code></li>
-									<?php endforeach; ?>
-								</ul>
-							</dd>
-						</div>
-					<?php endif; ?>
-					<?php if ( ! empty( $attachments ) ) : ?>
-						<div>
-							<dt>添付ファイル</dt>
-							<dd>
-								<ul class="ddk-plain-list">
-									<?php foreach ( $attachments as $attachment ) : ?>
-										<li><code><?php echo esc_html( $attachment ); ?></code></li>
-									<?php endforeach; ?>
-								</ul>
-							</dd>
-						</div>
-					<?php endif; ?>
-					<div><dt>本文サイズ</dt><dd><?php echo esc_html( size_format( strlen( (string) $mail->message ) ) ); ?></dd></div>
-				</dl>
+				<table class="ddk-info-list ddk-mail-meta">
+					<tbody>
+						<tr><th scope="row">ファイル</th><td><code><?php echo esc_html( (string) $mail->id ); ?></code></td></tr>
+						<tr><th scope="row">日時</th><td><?php echo esc_html( $mail->created_at ); ?></td></tr>
+						<tr><th scope="row">宛先</th><td><?php echo esc_html( implode( ', ', $to ) ); ?></td></tr>
+						<tr><th scope="row">件名</th><td><?php echo esc_html( '' !== $mail->subject ? $mail->subject : '(件名なし)' ); ?></td></tr>
+						<?php if ( ! empty( $headers ) ) : ?>
+							<tr>
+								<th scope="row">ヘッダー</th>
+								<td>
+									<ul class="ddk-plain-list">
+										<?php foreach ( $headers as $header ) : ?>
+											<li><code><?php echo esc_html( $header ); ?></code></li>
+										<?php endforeach; ?>
+									</ul>
+								</td>
+							</tr>
+						<?php endif; ?>
+						<?php if ( ! empty( $attachments ) ) : ?>
+							<tr>
+								<th scope="row">添付ファイル</th>
+								<td>
+									<ul class="ddk-plain-list">
+										<?php foreach ( $attachments as $attachment ) : ?>
+											<li><code><?php echo esc_html( $attachment ); ?></code></li>
+										<?php endforeach; ?>
+									</ul>
+								</td>
+							</tr>
+						<?php endif; ?>
+						<tr><th scope="row">本文サイズ</th><td><?php echo esc_html( size_format( strlen( (string) $mail->message ) ) ); ?></td></tr>
+					</tbody>
+				</table>
 				<p class="ddk-mail-actions">
 					<a class="button" href="<?php echo esc_url( $eml_url ); ?>">EML をダウンロード</a>
 					<a class="button ddk-button-danger" href="<?php echo esc_url( $del_url ); ?>" onclick="return confirm('このメールを削除しますか？');">このメールを削除</a>
@@ -1581,6 +1633,108 @@ class Admin {
 		self::redirect( 'kaihatsu-room-query-log', array( 'ddk_notice' => 'query_log_cleared' ) );
 	}
 
+	/**
+	 * Render the test-password login access log page.
+	 */
+	public static function render_test_login_log_page() {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			return;
+		}
+
+		$path   = Storage::get_test_login_log_path();
+		$reader = Storage::read_tail( $path, 1048576 );
+		$limit  = (int) apply_filters( 'kaihatsu_room_test_login_log_entries_limit', 300 );
+		$limit  = $limit > 0 ? $limit : 300;
+		$rows   = array();
+		if ( $reader['exists'] && '' !== $reader['content'] ) {
+			$lines = preg_split( '/\r?\n/', $reader['content'] );
+			if ( is_array( $lines ) ) {
+				foreach ( array_reverse( $lines ) as $line ) {
+					$line = trim( $line );
+					if ( '' === $line ) {
+						continue;
+					}
+					$entry = json_decode( $line, true );
+					if ( ! is_array( $entry ) ) {
+						continue;
+					}
+					$rows[] = array(
+						'time'     => isset( $entry['time'] ) ? (string) $entry['time'] : '',
+						'username' => isset( $entry['username'] ) ? (string) $entry['username'] : '',
+						'ip'       => isset( $entry['ip'] ) ? (string) $entry['ip'] : '',
+					);
+					if ( count( $rows ) >= $limit ) {
+						break;
+					}
+				}
+			}
+		}
+
+		self::render_notices();
+		?>
+		<div class="wrap ddk-wrap">
+			<h1>ログイン <span class="ddk-count"><?php echo esc_html( number_format_i18n( count( $rows ) ) ); ?> 件</span></h1>
+			<p class="ddk-lead">テスト用パスワードログイン（簡易ログインモード）でログインしたアクセス履歴です。新しい順に表示します。</p>
+
+			<div class="ddk-card ddk-table-card">
+				<table class="widefat striped ddk-table">
+					<thead>
+						<tr>
+							<th class="ddk-col-date">日時</th>
+							<th>ユーザー名</th>
+							<th>IP アドレス</th>
+						</tr>
+					</thead>
+					<tbody>
+					<?php if ( empty( $rows ) ) : ?>
+						<tr>
+							<td colspan="3" class="ddk-empty">テストパスワードのアクセスログはまだありません。</td>
+						</tr>
+					<?php else : ?>
+						<?php foreach ( $rows as $row ) : ?>
+							<tr>
+								<td class="ddk-nowrap"><?php echo esc_html( $row['time'] ); ?></td>
+								<td><?php echo esc_html( $row['username'] ); ?></td>
+								<td><code><?php echo esc_html( $row['ip'] ); ?></code></td>
+							</tr>
+						<?php endforeach; ?>
+					<?php endif; ?>
+					</tbody>
+				</table>
+				<p class="ddk-muted">ログファイル: <code><?php echo esc_html( $path ); ?></code>
+					<?php if ( $reader['exists'] ) : ?>
+						（<?php echo esc_html( size_format( (int) $reader['size'] ) ); ?>）
+					<?php endif; ?>
+				</p>
+			</div>
+
+			<div class="ddk-card ddk-actions-card">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form" onsubmit="return confirm('ログイン履歴をクリアしますか？');">
+					<input type="hidden" name="action" value="kaihatsu_room_clear_test_login_log">
+					<?php wp_nonce_field( 'kaihatsu_room_clear_test_login_log' ); ?>
+					<button type="submit" class="button ddk-button-danger">ログをクリア</button>
+				</form>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Clear the test-password login access log.
+	 */
+	public static function handle_clear_test_login_log() {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( '権限がありません。', '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'kaihatsu_room_clear_test_login_log' );
+
+		$path = Storage::get_test_login_log_path();
+		if ( is_file( $path ) ) {
+			@file_put_contents( $path, '', LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents,WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+		self::redirect( 'kaihatsu-room-test-login-log', array( 'ddk_notice' => 'test_login_log_cleared' ) );
+	}
+
 	/*
 	 * ------------------------------------------------------------------
 	 * Directory backups
@@ -1635,26 +1789,18 @@ class Admin {
 
 		$name = isset( $_POST['backup_name'] ) ? sanitize_text_field( (string) wp_unslash( $_POST['backup_name'] ) ) : '';
 		@set_time_limit( 0 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-		$multiple = count( $selected ) > 1;
-		$results  = array();
-		foreach ( $selected as $dir ) {
-			$single_name = Backup::archive_name_for_directory( $dir, $name, $multiple );
-			$result      = Backup::run_cli_worker(
-				'create',
-				array(
-					'dirs' => array( $dir ),
-					'name' => $single_name,
-				)
-			);
-			if ( is_wp_error( $result ) ) {
-				foreach ( $results as $created ) {
-					Backup::delete_archive( $created['file'] );
-				}
-				self::store_error( $result->get_error_message() );
-				self::redirect( 'kaihatsu-room-backups', array( 'ddk_error' => 1 ) );
-			}
-			$results[] = $result;
+		$results = Backup::run_cli_worker(
+			'create-individual',
+			array(
+				'dirs' => $selected,
+				'name' => $name,
+			)
+		);
+		if ( is_wp_error( $results ) ) {
+			self::store_error( $results->get_error_message() );
+			self::redirect( 'kaihatsu-room-backups', array( 'ddk_error' => 1 ) );
 		}
+		$results = is_array( $results ) ? $results : array();
 
 		$details = array();
 		foreach ( $results as $result ) {
@@ -1859,7 +2005,7 @@ class Admin {
 		self::render_notices();
 		?>
 		<div class="wrap ddk-wrap">
-			<h1>ディレクトリバックアップ</h1>
+			<h1>バックアップ</h1>
 			<p class="ddk-lead">wp-content 以下の指定したディレクトリ（複数可）をディレクトリごとに個別の ZIP に保存し、ダウンロード・解凍できます。ZIP の作成と解凍はコマンド（PHP CLI ワーカー）経由で実行されます。解凍先の初期値はバックアップ元のディレクトリです。</p>
 
 			<div class="ddk-card">
@@ -1937,7 +2083,7 @@ class Admin {
 								'kaihatsu_room_download_backup_' . $backup['file']
 							);
 							$original_destination  = Backup::get_original_destination( $backup['file'] );
-							$suggested_destination = Backup::suggest_destination( $backup['file'] );
+							$suggested_destination = Backup::suggest_destination( $backup['file'], $original_destination );
 							$zip_command           = Backup::local_zip_command( $backup['file'], isset( $backup['dirs'] ) ? (array) $backup['dirs'] : array() );
 							$unzip_command         = Backup::local_unzip_command( $backup['file'], isset( $backup['dirs'] ) ? (array) $backup['dirs'] : array() );
 							?>
@@ -2309,6 +2455,37 @@ class Admin {
 	}
 
 	/**
+	 * Save DB anonymization rules.
+	 */
+	public static function handle_save_anonymize_rules() {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( '権限がありません。', '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'kaihatsu_room_save_anonymize_rules', 'kaihatsu_room_anonymize_rules_nonce' );
+
+		$raw    = isset( $_POST['anonymize_rules'] ) ? wp_unslash( $_POST['anonymize_rules'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated by DbAnonymizer::save_rules().
+		$result = DbAnonymizer::save_rules( is_array( $raw ) ? $raw : array() );
+		if ( is_wp_error( $result ) ) {
+			self::store_error( $result->get_error_message() );
+			self::redirect( 'kaihatsu-room-db-dump', array( 'ddk_error' => 1 ) );
+		}
+		self::redirect( 'kaihatsu-room-db-dump', array( 'ddk_notice' => 'anonymize_rules_saved' ) );
+	}
+
+	/**
+	 * Reset DB anonymization rules to defaults.
+	 */
+	public static function handle_reset_anonymize_rules() {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( '権限がありません。', '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'kaihatsu_room_reset_anonymize_rules', 'kaihatsu_room_anonymize_reset_nonce' );
+
+		DbAnonymizer::reset_defaults();
+		self::redirect( 'kaihatsu-room', array( 'ddk_notice' => 'anonymize_rules_reset' ) );
+	}
+
+	/**
 	 * Render the database dump and restore page.
 	 */
 	public static function render_db_dump_page() {
@@ -2496,6 +2673,56 @@ class Admin {
 						</p>
 					</div>
 				</form>
+			</div>
+
+			<?php $anonymize_rules = DbAnonymizer::get_rules(); ?>
+			<div class="ddk-card" id="ddk-db-anonymize-rules-card">
+				<h2>無害化ルール設定</h2>
+				<p class="description">DBダンプ・リストア時に「個人情報・メールアドレスを無害化」を ON にしたとき適用するルールです。フック名はルールの識別名、フックパターンは対象にマッチする正規表現、置換パターンはマッチ内で置換する正規表現（空ならマッチ全体を置換データに置換）、置換データは置換文字列です。ランダムを有効にすると置換データは使用せず、数字・大文字・小文字の文字種と長さを保ったランダム文字列に置換します（置換データ欄は無効化されます）。デフォルトに戻すボタンは開発室設定の「クリーン」欄にあります。</p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="ddk-db-anonymize-rules-form">
+					<input type="hidden" name="action" value="kaihatsu_room_save_anonymize_rules">
+					<?php wp_nonce_field( 'kaihatsu_room_save_anonymize_rules', 'kaihatsu_room_anonymize_rules_nonce' ); ?>
+					<div class="ddk-db-anonymize-rules-wrap">
+						<table class="widefat striped ddk-db-anonymize-rules-table">
+							<thead>
+								<tr>
+									<th scope="col">フック名</th>
+									<th scope="col">フックパターン</th>
+									<th scope="col">置換パターン</th>
+									<th scope="col">置換データ</th>
+									<th scope="col">ランダム</th>
+									<th scope="col">操作</th>
+								</tr>
+							</thead>
+							<tbody>
+								<?php foreach ( $anonymize_rules as $rule_index => $rule ) : ?>
+									<tr class="ddk-anonymize-rule-row">
+										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][hook]" value="<?php echo esc_attr( $rule['hook'] ); ?>" aria-label="フック名"></td>
+										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][pattern]" value="<?php echo esc_attr( $rule['pattern'] ); ?>" aria-label="フックパターン"></td>
+										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][replace_pattern]" value="<?php echo esc_attr( $rule['replace_pattern'] ); ?>" aria-label="置換パターン"></td>
+										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][replace_data]" value="<?php echo esc_attr( $rule['replace_data'] ); ?>" aria-label="置換データ"<?php disabled( ! empty( $rule['random'] ) ); ?>></td>
+										<td><label class="ddk-check"><input type="checkbox" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][random]" value="1" <?php checked( ! empty( $rule['random'] ) ); ?>><span class="screen-reader-text">ランダム</span></label></td>
+										<td><button type="button" class="button ddk-remove-anonymize-rule">削除</button></td>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
+						</table>
+					</div>
+					<div class="ddk-db-action-row">
+						<button type="button" class="button" id="ddk-add-anonymize-rule">ルールを追加</button>
+						<button type="submit" class="button">無害化ルールを保存</button>
+					</div>
+				</form>
+				<template id="ddk-anonymize-rule-template">
+					<tr class="ddk-anonymize-rule-row">
+						<td><input type="text" name="anonymize_rules[__INDEX__][hook]" value="" aria-label="フック名"></td>
+						<td><input type="text" name="anonymize_rules[__INDEX__][pattern]" value="" aria-label="フックパターン"></td>
+						<td><input type="text" name="anonymize_rules[__INDEX__][replace_pattern]" value="" aria-label="置換パターン"></td>
+						<td><input type="text" name="anonymize_rules[__INDEX__][replace_data]" value="" aria-label="置換データ"></td>
+						<td><label class="ddk-check"><input type="checkbox" name="anonymize_rules[__INDEX__][random]" value="1"><span class="screen-reader-text">ランダム</span></label></td>
+						<td><button type="button" class="button ddk-remove-anonymize-rule">削除</button></td>
+					</tr>
+				</template>
 			</div>
 		</div>
 		<?php

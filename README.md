@@ -61,17 +61,19 @@ git push origin vX.Y.Z
 - 設定は `/* BEGIN 開発室 (kaihatsu-room) */` ブロックにまとめます（旧 `Dev Debug Kit` マーカーも読み込み互換あり）。`.htaccess` / `.user.ini` も「クリーン」からプラグインの管理ブロックのみを削除して復旧できます（他の記述は保持）。
 - 設定画面の「PHP 実行設定（.htaccess / .user.ini）」から、`memory_limit` / `post_max_size` / `upload_max_filesize` / `max_execution_time` / `max_input_time` を保存できます。PHP SAPI を判定し、`php_value` が使える Apache mod_php ではルート `.htaccess` に `php_value`、それ以外（PHP-FPM・CGI など）ではルート `.user.ini` に `name = value` を自動で書き分けます。もう一方のファイルにある管理ブロックは自動的に削除し、既存の WordPress リライト設定などは保持します。サイズは `256M` / `1G`、秒数は整数で検証し、`upload_max_filesize <= post_max_size` を確認します（`memory_limit = -1`、`max_input_time = -1` 可）。`.user.ini` の変更は `user_ini.cache_ttl`（既定 300 秒）後に反映される場合があります。
 - 変更は次のリクエストから有効になります。
-- 設定画面の「クリーン」セクションから、`wp-config.php` / `.htaccess` / `.user.ini` の個別復旧、`wp-content/kaihatsu-room をクリーン`（データディレクトリ内のログ・捕捉メール・設定バックアップ・ディレクトリバックアップ・DBダンプなどを一括削除。`.htaccess` と `index.php` は残します）、および復旧とクリーンをまとめて実行する `復旧とクリーンのすべてを実行` ができます（実行前に確認ダイアログあり）。
+- 設定画面の「クリーン」セクションから、`wp-config.php` / `.htaccess` / `.user.ini` の個別復旧、`wp-content/kaihatsu-room をクリーン`（データディレクトリ内のログ・メールトラップ・設定バックアップ・バックアップ・DBダンプなどを一括削除。`.htaccess` と `index.php` は残します）、および復旧とクリーンをまとめて実行する `復旧とクリーンのすべてを実行` ができます（実行前に確認ダイアログあり）。
 - 設定画面の「テスト用パスワードログイン」で、ログインフィルターの動作設定（デフォルト OFF）、平文のテスト用パスワード、テスト用パスワードでログイン可能なユーザーを指定できます。テスト用パスワードが空の場合はログインフィルターを ON にできません。`WP_DEBUG` が有効かつ動作設定が ON のときだけ `authenticate` フィルター（優先度 30）が動作し、選択したユーザーがログイン名またはメールアドレス + テスト用パスワードで認証されるとその `WP_User` を返します（通常のパスワードログインも維持）。動作中は管理画面の左メニューが赤色になり、右上のユーザー名横に「簡易ログインモード中」と表示されます。
-- 設定画面の一番下には、PHP バージョン / PHP SAPI / サーバーソフトウェア / OS / WordPress バージョン / DB サーバーバージョン / DB 名 / テーブルプレフィックス / 文字コード・照合順序 / 主要な PHP 実行設定（`memory_limit`, `post_max_size`, `upload_max_filesize`, `max_execution_time`, `max_input_time`）を「環境情報」として表示します。
+- テスト用パスワードでログインに成功すると、日時・ユーザー名・IP アドレスを `wp-content/kaihatsu-room/login.log`（JSONL）へ記録します。管理画面「ログイン」（`page=kaihatsu-room-test-login-log`）で新しい順に確認でき、`ログをクリア` で空にできます。
+- 設定画面の一番下には、PHP バージョン / PHP SAPI / サーバーソフトウェア / OS / WordPress バージョン / DB サーバーバージョン / DB 名 / テーブルプレフィックス / 文字コード・照合順序 / 主要な PHP 実行設定（`memory_limit`, `post_max_size`, `upload_max_filesize`, `max_execution_time`, `max_input_time`）を「環境情報」として表示します。設定ファイル情報・環境情報・メール詳細の情報一覧は `<table class="ddk-info-list">` で表示します。
+- プラグイン無効化時は `wp-config.php` / `.htaccess` / `.user.ini` を復旧し、テスト用パスワードログインを OFF（パスワード・許可ユーザー設定を削除）にします。アンインストール時も同様に復旧・テストログイン OFF の後にオプションと `wp-content/kaihatsu-room` を削除します。
 
-### 2. 捕捉メール
+### 2. メールトラップ
 
 画面: `wp-admin/admin.php?page=kaihatsu-room-mails`
 
 開発室設定画面の「テストメール捕捉設定」を ON にすると、`pre_wp_mail` フィルターで `wp_mail()` を横取りし、実際には送信せず `.eml` ファイル（RFC 5322 / MIME、添付ファイルは multipart/mixed）として `wp-content/kaihatsu-room/email/` に保存します。DB には保存しません。設定はデフォルト OFF で、OFF の間は `wp_mail()` を横取りしません。
 
-- 開発室設定画面の「テストメール捕捉設定」スイッチ（ON/OFF）はデフォルト OFF。ON のときだけ捕捉し、OFF の間は捕捉メール画面のテストメール送信ボタンも無効です（設定画面の捕捉メール横にも ON中 / OFF中 を表示）。
+- 開発室設定画面の「テストメール捕捉設定」スイッチ（ON/OFF）はデフォルト OFF。ON のときだけ捕捉し、OFF の間はメールトラップ画面のテストメール送信ボタンも無効です（設定画面のメールトラップ横にも ON中 / OFF中 を表示）。
 - 一覧・本文プレビュー（HTML は sandbox iframe）・ヘッダー/添付ファイル表示・削除・全件削除・テストメール送信。
 - 一覧は最新 100 件を古い順（逆順表示）で表示します。各メールのファイル名は `mail-日時-ランダム.eml` です。
 - 保存済み `.eml` ファイルをそのままダウンロード可能です。
@@ -81,6 +83,7 @@ git push origin vX.Y.Z
 
 画面: `wp-admin/admin.php?page=kaihatsu-room-debug-log`
 
+- デバッグログの保存先は `wp-content/kaihatsu-room/debug.log` です（設定画面から `WP_DEBUG_LOG` を有効にすると `wp-config.php` にこのパスが書き込まれます）。
 - `WP_DEBUG_LOG` の内容を新しい順に表示し、AJAX で自動更新（既定 10 秒、5 / 10 / 30 / 60 秒）。
 - ログ表示エリアは管理画面の横幅いっぱいに表示します。
 - `テストログを出力` ボタンでログへ 1 行追記できます。
@@ -97,7 +100,7 @@ git push origin vX.Y.Z
 - 2MB を超えると古い半分を切り詰めます（フィルター: `kaihatsu_room_query_log_max_bytes`）。
 - プラグイン自身の管理 AJAX / admin-post リクエストは記録しません。
 
-### 5. ディレクトリバックアップ
+### 5. バックアップ
 
 画面: `wp-admin/admin.php?page=kaihatsu-room-backups`
 
@@ -141,6 +144,7 @@ npx wp-env run cli wp kaihatsu-room extract uploads-backup.zip --dest=wp-content
 - 保存済み DB ダンプの一覧から、各ファイルのダウンロード・削除・SQL チェック（実行なし）・そのダンプからのリストアができます。
 - 「SQL をチェック（実行しない）」では、保存済みダンプに対してリストアと同じ静的監査とスクラッチテーブル検証だけを行い、対象テーブルは変更しません。エラーがあれば内容を表示します。
 - 作成ボタンの横に「個人情報・メールアドレスを無害化」チェックボックスがあります（デフォルト OFF）。ON の場合、ダンプ内の文字列データのメールアドレス（ローカル部・ドメインを同じ長さの `x` に置換）、電話番号、IPv4 アドレス、郵便番号の数字（同じ長さの `0` に置換）を無害化し、SQL に `-- Anonymized:` ヘッダーを付けます。
+- DBダンプ・リストア画面の「無害化ルール設定」で、ルールごとに **フック名** / **フックパターン（正規表現）** / **置換パターン（任意の正規表現）** / **置換データ** / **ランダム** を編集できます。置換パターンが空ならマッチ全体を置換データに置き換え、ランダム ON の場合は置換データ欄を無効化し、数字・大文字・小文字の文字種と長さを保ったランダム文字列に置き換えます（シリアライズ長を保つため既定は長さ保持）。初期値は従来の無害化内容で、開発室設定画面の「クリーン」欄にある赤枠ボタン `無害化ルールをデフォルトに戻す` で初期ルールに復元できます。
 
 #### DBリストア
 
@@ -185,7 +189,7 @@ npm run test:env:destroy
 ```
 
 - `tests/Unit/`: WordPress に依存しない Unit テスト（`ZipStreamTest`）
-- `tests/Functional/`: WordPress 統合の Functional テスト（`AdminPagesTest`, `BackupTest`, `DatabaseDumpTest`, `DbRestoreTest`, `MailCaptureTest`, `PhpIniTest`, `PluginTest`, `QueryLoggerTest`, `StorageTest`, `TestLoginTest`, `WpConfigTest`）
+- `tests/Functional/`: WordPress 統合の Functional テスト（`AdminPagesTest`, `BackupTest`, `DatabaseDumpTest`, `DbAnonymizerTest`, `DbRestoreTest`, `MailCaptureTest`, `PhpIniTest`, `PluginTest`, `QueryLoggerTest`, `StorageTest`, `TestLoginTest`, `WpConfigTest`）
 
 ## ファイル構成
 
@@ -232,6 +236,7 @@ npm run test:env:destroy
         ├── AdminPagesTest.php
         ├── BackupTest.php
         ├── DatabaseDumpTest.php
+        ├── DbAnonymizerTest.php
         ├── DbRestoreTest.php
         ├── MailCaptureTest.php
         ├── PhpIniTest.php
@@ -244,9 +249,9 @@ npm run test:env:destroy
 
 ## 注意事項
 
-- ログ・捕捉メール（`email/`）・バックアップ・wp-config バックアップは `wp-content/kaihatsu-room/` に保存され、`.htaccess` により Web からアクセスできません。
-- プラグインのアンインストール時は旧メールテーブル・オプション・データディレクトリを削除しますが、`wp-config.php` の変更は残ります。
+- ログ・メールトラップ（`email/`）・バックアップ・wp-config バックアップは `wp-content/kaihatsu-room/` に保存され、`.htaccess` により Web からアクセスできません。
+- プラグインの無効化・アンインストール時は `wp-config.php` / `.htaccess` / `.user.ini` を復旧し、テスト用パスワードログインを OFF にします。アンインストール時はさらに旧メールテーブル・オプション・データディレクトリ（ログ・メール・バックアップ・DBダンプを含む）を削除します。
 - DB ダンプ生成と DB リストアには mysqli 拡張が必要です（ダンプは `wp-content/kaihatsu-room/dbdump/` に保存）。
 - ZIP バックアップと DB ダンプは `ZipArchive` / `Phar` を使わず、純 PHP の `ZipReader` / `ZipStream` で処理します。deflate 圧縮・解凍には zlib を使用し、書き込み時は zlib が無い場合 store にフォールバックします。
 - 最大アップロードサイズは PHP の `upload_max_filesize` / `post_max_size` にも依存します。
-- プラグイン無効化・アンインストール後も `wp-config.php` のデバッグ設定は残る仕様です。
+- プラグイン無効化・アンインストール時に `wp-config.php` のプラグイン管理設定は元に戻ります（手動で追加した無関係な設定は保持されます）。
