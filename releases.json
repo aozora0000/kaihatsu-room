@@ -3,6 +3,17 @@
   "slug": "kaihatsu-room",
   "releases": [
     {
+      "version": "1.1.2",
+      "requires_php": "7.4",
+      "requires_wp": "6.0",
+      "tested_wp": "7.2",
+      "prerelease": false,
+      "published_at": "2026-12-23T05:29:29Z",
+      "package": "https://github.com/aozora0000/kaihatsu-room/releases/download/v1.1.2/kaihatsu-room.zip",
+      "sha256": "176acc9dad9797bb60fa5086e66c8b5d2029a99e76cb089d526865e190fac4d4",
+      "changelog_url": "https://github.com/aozora0000/kaihatsu-room/releases/tag/v1.1.2"
+    },
+    {
       "version": "1.1.1",
       "requires_php": "7.4",
       "requires_wp": "6.0",
