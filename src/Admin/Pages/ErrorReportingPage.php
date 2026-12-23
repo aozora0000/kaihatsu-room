@@ -39,7 +39,11 @@ class ErrorReportingPage extends Admin {
 			self::redirect( self::SLUG, array( 'ddk_error' => 1 ) );
 		}
 
-		ErrorReporting::set_mask( (int) $result );
+		$saved = ErrorReporting::save_mask( (int) $result );
+		if ( is_wp_error( $saved ) ) {
+			self::store_error( $saved->get_error_message() );
+			self::redirect( self::SLUG, array( 'ddk_error' => 1 ) );
+		}
 		self::store_success( 'エラー報告設定を保存しました。' );
 		self::redirect( self::SLUG, array( 'ddk_notice' => 'error_reporting_saved' ) );
 	}
@@ -85,7 +89,7 @@ class ErrorReportingPage extends Admin {
 		?>
 		<div class="wrap ddk-wrap">
 			<h1>エラー報告設定</h1>
-			<p class="ddk-lead">エラー定数と演算子（<code>&amp;</code> / <code>|</code> / <code>^</code> / <code>~</code> / <code>( )</code>）で error_reporting を設定します。<br>保存した整数ビットマスクは wp_options に保存され、次回リクエストから適用されます。</p>
+			<p class="ddk-lead">エラー定数と演算子（<code>&amp;</code> / <code>|</code> / <code>^</code> / <code>~</code> / <code>( )</code>）で error_reporting を設定します。<br>保存した整数ビットマスクは <code>wp-content/mu-plugins/kaihatsu-room.php</code> に <code>error_reporting(...)</code> として書き込まれ、次回リクエストから適用されます。</p>
 
 			<div class="ddk-card ddk-error-reporting-summary">
 				<h2>error_reporting の設定内容</h2>

@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for error_reporting expression builder and option storage.
+ * Tests for error_reporting expression builder and mu-plugin storage.
  *
  * @package KaihatsuRoom
  */
@@ -24,19 +24,43 @@ class ErrorReportingTest extends WP_UnitTestCase {
 	private $original_error_reporting = 0;
 
 	/**
+	 * Whether the mu-plugin file existed before the test.
+	 *
+	 * @var bool
+	 */
+	private $mu_plugin_existed = false;
+
+	/**
+	 * Original mu-plugin file content.
+	 *
+	 * @var string
+	 */
+	private $original_mu_plugin = '';
+
+	/**
 	 * Set up test fixtures.
 	 */
 	public function set_up() {
 		parent::set_up();
 		$this->original_error_reporting = (int) error_reporting();
-		delete_option( ErrorReporting::OPTION );
+		$path = ErrorReporting::get_mu_plugin_path();
+		$this->mu_plugin_existed      = is_file( $path );
+		$this->original_mu_plugin     = $this->mu_plugin_existed ? (string) file_get_contents( $path ) : '';
+		ErrorReporting::remove();
 	}
 
 	/**
-	 * Restore runtime value and option.
+	 * Restore runtime value and mu-plugin file.
 	 */
 	public function tear_down() {
-		delete_option( ErrorReporting::OPTION );
+		ErrorReporting::remove();
+		$path = ErrorReporting::get_mu_plugin_path();
+		wp_mkdir_p( dirname( $path ) );
+		if ( $this->mu_plugin_existed ) {
+			file_put_contents( $path, $this->original_mu_plugin );
+		} elseif ( is_file( $path ) ) {
+			unlink( $path );
+		}
 		error_reporting( $this->original_error_reporting );
 		parent::tear_down();
 	}
@@ -116,22 +140,44 @@ class ErrorReportingTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test saving and applying the error_reporting option.
+	 * Test activation helper creates mu-plugin only when missing.
 	 */
-	public function test_option_storage_and_runtime_application() {
+	public function test_ensure_mu_plugin_creates_only_when_missing() {
+		$path = ErrorReporting::get_mu_plugin_path();
+		$this->assertFileDoesNotExist( $path );
+		$this->assertTrue( ErrorReporting::ensure_mu_plugin() );
+		$this->assertFileExists( $path );
+
+		$this->assertTrue( ErrorReporting::save_mask( E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR ) );
+		$this->assertSame( E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR, ErrorReporting::get_mask() );
+		$this->assertTrue( ErrorReporting::ensure_mu_plugin() );
+		$this->assertSame( E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR, ErrorReporting::get_mask() );
+	}
+
+	/**
+	 * Test saving error_reporting to mu-plugin and loading it via error_reporting().
+	 */
+	public function test_mu_plugin_storage_and_error_reporting_function() {
 		$this->assertNull( ErrorReporting::get_mask() );
 
 		$evaluated = ErrorReporting::evaluate_error_reporting_expression( 'E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR' );
-		$this->assertSame( (string) ( E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR ), $evaluated );
-		ErrorReporting::set_mask( (int) $evaluated );
+		$expected  = E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR;
+		$this->assertSame( (string) $expected, $evaluated );
+		$this->assertTrue( ErrorReporting::save_mask( (int) $evaluated ) );
 
-		$expected = E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR;
+		$path = ErrorReporting::get_mu_plugin_path();
+		$this->assertFileExists( $path );
+		$content = (string) file_get_contents( $path );
+		$this->assertStringContainsString( 'error_reporting( ' . $expected . ' );', $content );
 		$this->assertSame( $expected, ErrorReporting::get_mask() );
 		$this->assertSame( $expected, ErrorReporting::get_current_mask() );
 
 		error_reporting( E_ALL );
-		ErrorReporting::apply_runtime();
+		include $path;
 		$this->assertSame( $expected, error_reporting() );
-		$this->assertSame( (string) $expected, (string) ini_get( 'error_reporting' ) );
+
+		ErrorReporting::remove();
+		$this->assertFileDoesNotExist( $path );
+		$this->assertNull( ErrorReporting::get_mask() );
 	}
 }

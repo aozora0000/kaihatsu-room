@@ -42,6 +42,7 @@ register_activation_hook(
 	static function () {
 		Storage::ensure_dir();
 		MailCapture::ensure_mail_dir();
+		ErrorReporting::ensure_mu_plugin();
 	}
 );
 
@@ -50,11 +51,10 @@ register_deactivation_hook(
 	static function () {
 		WpConfig::restore();
 		PhpIni::restore( 'all' );
+		ErrorReporting::remove();
 		TestLogin::disable();
 	}
 );
-
-add_action( 'plugins_loaded', array( ErrorReporting::class, 'apply_runtime' ), 0 );
 
 MailCapture::init();
 QueryLogger::init();

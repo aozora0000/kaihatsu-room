@@ -13,6 +13,7 @@ if ( is_file( $kaihatsu_room_autoloader ) ) {
 	\KaihatsuRoom\Autoloader::register();
 	\KaihatsuRoom\Config\WpConfig::restore();
 	\KaihatsuRoom\Config\PhpIni::restore( 'all' );
+	\KaihatsuRoom\Config\ErrorReporting::remove();
 }
 
 delete_option( 'kaihatsu_room_db_version' );

@@ -164,6 +164,7 @@ class TestLoginTest extends WP_UnitTestCase {
 		$this->assertIsObject( $node );
 		$this->assertSame( '簡易ログインモード中', $node->title );
 		$this->assertSame( 'top-secondary', $node->parent );
+		$this->assertStringContainsString( 'page=kaihatsu-room-test-login', $node->href );
 		$this->assertStringContainsString( '#ddk-test-login-settings', $node->href );
 		$this->assertStringContainsString( 'kaihatsu-room-test-login-badge', $node->meta['class'] );
 

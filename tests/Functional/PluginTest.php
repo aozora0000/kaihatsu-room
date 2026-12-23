@@ -19,6 +19,7 @@ class PluginTest extends WP_UnitTestCase {
 			'KaihatsuRoom\\Admin\\Pages\\MailsPage',
 			'KaihatsuRoom\\Admin\\Pages\\DebugLogPage',
 			'KaihatsuRoom\\Admin\\Pages\\ErrorReportingPage',
+			'KaihatsuRoom\\Admin\\Pages\\TestLoginPage',
 			'KaihatsuRoom\\Admin\\Pages\\QueryLogPage',
 			'KaihatsuRoom\\Admin\\Pages\\LoginLogPage',
 			'KaihatsuRoom\\Admin\\Pages\\BackupsPage',

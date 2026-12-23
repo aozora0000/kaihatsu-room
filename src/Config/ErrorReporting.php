@@ -1,6 +1,6 @@
 <?php
 /**
- * Error reporting expression builder, option storage, and runtime application.
+ * Error reporting expression builder and mu-plugin file storage.
  *
  * @package KaihatsuRoom
  */
@@ -12,11 +12,23 @@ use WP_Error;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Stores error_reporting bitmasks in wp_options and applies them at runtime.
+ * Stores error_reporting bitmasks in wp-content/mu-plugins/kaihatsu-room.php.
  */
 class ErrorReporting {
 
-	const OPTION = 'kaihatsu_room_error_reporting';
+	const MU_PLUGIN_FILE = 'kaihatsu-room.php';
+	const MARKER_BEGIN   = '/* BEGIN kaihatsu-room error_reporting */';
+	const MARKER_END     = '/* END kaihatsu-room error_reporting */';
+
+	/**
+	 * Path of the mu-plugin file storing error_reporting.
+	 *
+	 * @return string
+	 */
+	public static function get_mu_plugin_path() {
+		$dir = defined( 'WPMU_PLUGIN_DIR' ) ? WPMU_PLUGIN_DIR : WP_CONTENT_DIR . '/mu-plugins';
+		return rtrim( (string) $dir, '/\\' ) . '/' . self::MU_PLUGIN_FILE;
+	}
 
 	/**
 	 * Get the saved error_reporting bitmask, or null when not configured.
@@ -24,19 +36,26 @@ class ErrorReporting {
 	 * @return int|null
 	 */
 	public static function get_mask() {
-		$value = get_option( self::OPTION, null );
-		if ( null === $value || '' === $value ) {
+		$path = self::get_mu_plugin_path();
+		if ( ! is_file( $path ) || ! is_readable( $path ) ) {
 			return null;
 		}
-		$value = (string) $value;
-		if ( ! preg_match( '/^[0-9]{1,10}$/', $value ) || (int) $value > 2147483647 ) {
+		$content = @file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents,WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( ! is_string( $content ) ) {
+			return null;
+		}
+		if ( ! preg_match( '/error_reporting\(\s*([0-9]{1,10})\s*\)\s*;/', $content, $match ) ) {
+			return null;
+		}
+		$value = (string) $match[1];
+		if ( (int) $value > 2147483647 ) {
 			return null;
 		}
 		return (int) $value & self::all_errors_mask();
 	}
 
 	/**
-	 * Current mask to display in the builder: saved option or runtime value.
+	 * Current mask to display in the builder: saved file or runtime value.
 	 *
 	 * @return int
 	 */
@@ -46,24 +65,103 @@ class ErrorReporting {
 	}
 
 	/**
-	 * Save an evaluated error_reporting bitmask.
+	 * Create the mu-plugin file on activation when it does not exist.
 	 *
-	 * @param int $mask Bitmask.
-	 * @return bool
+	 * @return true|WP_Error
 	 */
-	public static function set_mask( $mask ) {
-		return update_option( self::OPTION, (int) $mask, false );
+	public static function ensure_mu_plugin() {
+		if ( is_file( self::get_mu_plugin_path() ) ) {
+			return true;
+		}
+		$legacy = get_option( 'kaihatsu_room_error_reporting', null );
+		if ( null !== $legacy && preg_match( '/^[0-9]{1,10}$/', (string) $legacy ) && (int) $legacy <= 2147483647 ) {
+			$mask = (int) $legacy;
+		} else {
+			$mask = (int) ini_get( 'error_reporting' );
+		}
+		return self::save_mask( $mask );
 	}
 
 	/**
-	 * Apply the saved error_reporting bitmask for the current request.
+	 * Save an evaluated error_reporting bitmask to the mu-plugin file.
+	 *
+	 * @param int $mask Bitmask.
+	 * @return true|WP_Error
 	 */
-	public static function apply_runtime() {
-		$mask = self::get_mask();
-		if ( null === $mask ) {
+	public static function save_mask( $mask ) {
+		$mask  = (int) $mask & self::all_errors_mask();
+		$path  = self::get_mu_plugin_path();
+		$dir   = dirname( $path );
+		if ( ! is_dir( $dir ) && ! wp_mkdir_p( $dir ) ) {
+			return new WP_Error( 'error_reporting_mu_plugin_dir', 'mu-plugins ディレクトリを作成できませんでした。' );
+		}
+		$block = self::MARKER_BEGIN . "\n" . 'error_reporting( ' . $mask . ' );' . "\n" . self::MARKER_END;
+
+		if ( is_file( $path ) ) {
+			$content = @file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents,WordPress.PHP.NoSilencedErrors.Discouraged
+			if ( ! is_string( $content ) ) {
+				return new WP_Error( 'error_reporting_mu_plugin_read', 'mu-plugins/kaihatsu-room.php を読み込めませんでした。' );
+			}
+			if ( false !== strpos( $content, self::MARKER_BEGIN ) && false !== strpos( $content, self::MARKER_END ) ) {
+				$content = preg_replace(
+					'/' . preg_quote( self::MARKER_BEGIN, '/' ) . '.*?' . preg_quote( self::MARKER_END, '/' ) . '/s',
+					$block,
+					$content,
+					1
+				);
+			} elseif ( false !== strpos( $content, '<?php' ) ) {
+				if ( preg_match( '/\?>\s*$/', $content ) ) {
+					$content = preg_replace( '/\?>\s*$/', $block . "\n?>\n", $content, 1 );
+				} else {
+					$content = rtrim( $content ) . "\n" . $block . "\n";
+				}
+			} else {
+				$content = "<?php\n" . $block . "\n";
+			}
+		} else {
+			$content = "<?php\n" . $block . "\n";
+		}
+
+		$tmp  = $path . '.tmp';
+		$mode = is_file( $path ) ? ( fileperms( $path ) & 0777 ) : 0644;
+		if ( false === @file_put_contents( $tmp, $content, LOCK_EX ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents,WordPress.PHP.NoSilencedErrors.Discouraged
+			return new WP_Error( 'error_reporting_mu_plugin_write', 'mu-plugins/kaihatsu-room.php へ書き込めませんでした。' );
+		}
+		@chmod( $tmp, $mode ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( ! @rename( $tmp, $path ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename,WordPress.PHP.NoSilencedErrors.Discouraged
+			@unlink( $tmp ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.unlink_unlink
+			return new WP_Error( 'error_reporting_mu_plugin_write', 'mu-plugins/kaihatsu-room.php の更新に失敗しました。' );
+		}
+		if ( function_exists( 'opcache_invalidate' ) ) {
+			@opcache_invalidate( $path, true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+		delete_option( 'kaihatsu_room_error_reporting' );
+		return true;
+	}
+
+	/**
+	 * Remove the managed error_reporting block/file.
+	 */
+	public static function remove() {
+		$path = self::get_mu_plugin_path();
+		if ( ! is_file( $path ) ) {
 			return;
 		}
-		error_reporting( $mask & self::all_errors_mask() );
+		$content = @file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents,WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( ! is_string( $content ) ) {
+			return;
+		}
+		$cleaned = preg_replace(
+			'/' . preg_quote( self::MARKER_BEGIN, '/' ) . '.*?' . preg_quote( self::MARKER_END, '/' ) . '\r?\n?/s',
+			'',
+			$content
+		);
+		$cleaned = is_string( $cleaned ) ? trim( $cleaned ) : '';
+		if ( '' === $cleaned || '<?php' === $cleaned ) {
+			@unlink( $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged,WordPress.WP.AlternativeFunctions.unlink_unlink
+			return;
+		}
+		@file_put_contents( $path, $cleaned . "\n", LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents,WordPress.PHP.NoSilencedErrors.Discouraged
 	}
 
 	/**

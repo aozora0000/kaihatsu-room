@@ -17,6 +17,7 @@ use KaihatsuRoom\Admin\Pages\LoginLogPage;
 use KaihatsuRoom\Admin\Pages\MailsPage;
 use KaihatsuRoom\Admin\Pages\QueryLogPage;
 use KaihatsuRoom\Admin\Pages\SettingsPage;
+use KaihatsuRoom\Admin\Pages\TestLoginPage;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -53,7 +54,7 @@ class Admin {
 		add_action( 'admin_post_kaihatsu_room_delete_mail', array( MailsPage::class, 'handle_delete_mail' ) );
 		add_action( 'admin_post_kaihatsu_room_clear_mails', array( MailsPage::class, 'handle_clear_mails' ) );
 		add_action( 'admin_post_kaihatsu_room_save_mail_capture', array( SettingsPage::class, 'handle_save_mail_capture' ) );
-		add_action( 'admin_post_kaihatsu_room_save_test_login', array( SettingsPage::class, 'handle_save_test_login' ) );
+		add_action( 'admin_post_kaihatsu_room_save_test_login', array( TestLoginPage::class, 'handle_save_test_login' ) );
 		add_action( 'admin_post_kaihatsu_room_clear_test_login_log', array( LoginLogPage::class, 'handle_clear_test_login_log' ) );
 		add_action( 'admin_post_kaihatsu_room_send_test_mail', array( MailsPage::class, 'handle_send_test_mail' ) );
 		add_action( 'admin_post_kaihatsu_room_export_mail', array( MailsPage::class, 'handle_export_mail' ) );
@@ -101,6 +102,7 @@ class Admin {
 		$submenus = array(
 			array( '設定', '設定', 'kaihatsu-room', array( SettingsPage::class, 'render_settings_page' ) ),
 			array( 'エラー報告設定', 'エラー報告設定', ErrorReportingPage::SLUG, array( ErrorReportingPage::class, 'render_error_reporting_page' ) ),
+			array( 'テスト用パスワードログイン', 'テスト用パスワードログイン', TestLoginPage::SLUG, array( TestLoginPage::class, 'render_test_login_page' ) ),
 			array( 'メールトラップ', 'メールトラップ', 'kaihatsu-room-mails', array( MailsPage::class, 'render_mails_page' ) ),
 			array( 'デバッグログ', 'デバッグログ', 'kaihatsu-room-debug-log', array( DebugLogPage::class, 'render_debug_log_page' ) ),
 			array( 'クエリログ', 'クエリログ', 'kaihatsu-room-query-log', array( QueryLogPage::class, 'render_query_log_page' ) ),
