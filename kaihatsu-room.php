@@ -53,6 +53,16 @@ register_deactivation_hook(
 	}
 );
 
+add_filter(
+	'enable_wp_debug_mode_checks',
+	static function () {
+		if ( defined( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' ) ) {
+			return (bool) KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS;
+		}
+		return ! ( defined( 'WP_DEBUG' ) && WP_DEBUG );
+	}
+);
+
 MailCapture::init();
 QueryLogger::init();
 TestLogin::init();

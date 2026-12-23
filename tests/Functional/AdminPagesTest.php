@@ -150,6 +150,9 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$expected = PhpIni::error_reporting_expression( (int) $state['values']['error_reporting'] );
 		$this->assertStringContainsString( 'value="' . esc_attr( $expected ) . '"', $html );
 		$this->assertStringContainsString( 'ddk-display-errors', $html );
+		$this->assertStringContainsString( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS', $html );
+		$this->assertStringContainsString( 'kaihatsu_room_enable_wp_debug_mode_checks', $html );
+		$this->assertStringContainsString( 'enable_wp_debug_mode_checks', $html );
 		$this->assertStringContainsString( 'ddk-display-startup-errors', $html );
 		$this->assertStringContainsString( 'ddk-log-errors', $html );
 

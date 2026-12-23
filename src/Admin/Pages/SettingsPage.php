@@ -41,6 +41,7 @@ class SettingsPage extends Admin {
 			'display_errors'   => ! empty( $_POST['display_errors'] ),
 			'WP_DEBUG_LOG'     => ! empty( $_POST['wp_debug_log'] ),
 			'SAVEQUERIES'      => ! empty( $_POST['savequeries'] ),
+			'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' => ! empty( $_POST['kaihatsu_room_enable_wp_debug_mode_checks'] ),
 		);
 
 		$result = WpConfig::update( $values );
@@ -408,6 +409,14 @@ class SettingsPage extends Admin {
 				'code'  => "define( 'SAVEQUERIES', " . ( $state['SAVEQUERIES'] ? 'true' : 'false' ) . ' );',
 				'label' => 'クエリ保存',
 				'desc'  => '実行された DB クエリを保存します。クエリログ画面で新しい順に確認できます。',
+			),
+			array(
+				'key'   => 'kaihatsu_room_enable_wp_debug_mode_checks',
+				'name'  => 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS',
+				'value' => $state['KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS'],
+				'code'  => "define( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS', " . ( $state['KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS'] ? 'true' : 'false' ) . ' );',
+				'label' => 'enable_wp_debug_mode_checks',
+				'desc'  => 'WordPress のデバッグモードチェックを有効にするか設定します。OFF の場合は enable_wp_debug_mode_checks フィルターが false を返します。未定義時は WP_DEBUG が ON のときだけ false になります。',
 			),
 		);
 

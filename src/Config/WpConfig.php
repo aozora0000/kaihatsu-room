@@ -31,6 +31,7 @@ class WpConfig {
 		'WP_DEBUG_DISPLAY',
 		'WP_DEBUG_LOG',
 		'SAVEQUERIES',
+		'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS',
 	);
 
 	/**
@@ -63,6 +64,9 @@ class WpConfig {
 			'display_errors'   => self::is_display_errors_enabled(),
 			'WP_DEBUG_LOG'     => defined( 'WP_DEBUG_LOG' ) ? (bool) WP_DEBUG_LOG : false,
 			'SAVEQUERIES'      => defined( 'SAVEQUERIES' ) ? (bool) SAVEQUERIES : false,
+			'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' => defined( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' )
+				? (bool) KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS
+				: ! ( defined( 'WP_DEBUG' ) && WP_DEBUG ),
 		);
 	}
 
@@ -341,7 +345,7 @@ class WpConfig {
 	 * @return string[]
 	 */
 	private static function get_order() {
-		return array( 'WP_DEBUG', 'WP_DEBUG_DISPLAY', 'display_errors', 'WP_DEBUG_LOG', 'SAVEQUERIES' );
+		return array( 'WP_DEBUG', 'WP_DEBUG_DISPLAY', 'display_errors', 'WP_DEBUG_LOG', 'SAVEQUERIES', 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' );
 	}
 
 	/**
