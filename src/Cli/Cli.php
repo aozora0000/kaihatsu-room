@@ -5,7 +5,9 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom;
+namespace KaihatsuRoom\Cli;
+
+use KaihatsuRoom\Backup\Backup;
 
 use WP_CLI;
 

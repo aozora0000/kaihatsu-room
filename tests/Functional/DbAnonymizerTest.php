@@ -7,7 +7,7 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\DbAnonymizer;
+use KaihatsuRoom\Database\DbAnonymizer;
 use WP_Error;
 use WP_UnitTestCase;
 

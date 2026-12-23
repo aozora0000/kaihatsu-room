@@ -22,3 +22,5 @@ phpunit.xml.dist
 pnpm-lock.yaml
 pnpm-workspace.yaml
 kaihatsu-room.zip
+releases.json
+test.html

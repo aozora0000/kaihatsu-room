@@ -7,7 +7,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom;
+namespace KaihatsuRoom\Database;
 
 defined( 'ABSPATH' ) || exit;
 

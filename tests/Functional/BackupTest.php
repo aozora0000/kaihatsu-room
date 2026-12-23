@@ -7,9 +7,9 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\Backup;
-use KaihatsuRoom\ZipReader;
-use KaihatsuRoom\ZipStream;
+use KaihatsuRoom\Backup\Backup;
+use KaihatsuRoom\Support\ZipReader;
+use KaihatsuRoom\Support\ZipStream;
 use WP_UnitTestCase;
 
 class BackupTest extends WP_UnitTestCase {

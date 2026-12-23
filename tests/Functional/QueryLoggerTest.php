@@ -7,8 +7,8 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\QueryLogger;
-use KaihatsuRoom\Storage;
+use KaihatsuRoom\Log\QueryLogger;
+use KaihatsuRoom\Support\Storage;
 use WP_UnitTestCase;
 
 class QueryLoggerTest extends WP_UnitTestCase {

@@ -9,18 +9,44 @@ on:
       - published
   workflow_dispatch:
 
+concurrency:
+  group: kaihatsu-room-release
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
 jobs:
   build-release:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          tools: composer
+          coverage: none
+
+      - name: Install JS dependencies
+        run: npm ci
 
       - name: Check version consistency
         run: npm run version:check
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Lint PHP (WPCS / PHPCompatibility)
+        run: composer lint && composer lint:compat
+
+      - name: Run tests
+        run: npm run test
 
       - name: Build plugin ZIP
         run: |
@@ -31,12 +57,17 @@ jobs:
         run: |
           unzip -Z1 kaihatsu-room.zip
           unzip -Z1 kaihatsu-room.zip | grep -qx 'kaihatsu-room.php'
-          for path in tests/ vendor/ .git/ .github/; do
+          for path in tests/ vendor/ .git/ .github/ scripts/ releases.json; do
             if unzip -Z1 kaihatsu-room.zip | grep -q "^${path}"; then
               echo "Unexpected entry in ZIP: ${path}" >&2
               exit 1
             fi
           done
+
+      - name: Compute release ZIP SHA-256
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: release_meta
+        run: echo "sha256=$(sha256sum kaihatsu-room.zip | awk '{print $1}')" >> "$GITHUB_OUTPUT"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -51,3 +82,31 @@ jobs:
         with:
           files: kaihatsu-room.zip
           generate_release_notes: true
+
+      - name: Update releases.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          RELEASE_SHA256: ${{ steps.release_meta.outputs.sha256 }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          TESTED_WP: '7.2'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          VERSION="${RELEASE_TAG#v}"
+          for attempt in 1 2 3; do
+            git fetch origin master
+            git checkout -B master origin/master
+            node scripts/update-releases.mjs --version "$VERSION" --tag "$RELEASE_TAG" --sha256 "$RELEASE_SHA256" --zip kaihatsu-room.zip
+            if git diff --quiet -- releases.json; then
+              exit 0
+            fi
+            git add releases.json
+            git commit -m "chore(release): releases.json を ${RELEASE_TAG} で更新"
+            if git push origin master; then
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "Failed to update releases.json after retries." >&2
+          exit 1

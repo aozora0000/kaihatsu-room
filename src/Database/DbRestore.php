@@ -9,7 +9,9 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom;
+namespace KaihatsuRoom\Database;
+
+use KaihatsuRoom\Support\ZipReader;
 
 use mysqli_sql_exception;
 use RuntimeException;

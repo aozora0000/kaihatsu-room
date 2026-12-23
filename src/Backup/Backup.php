@@ -5,7 +5,12 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom;
+namespace KaihatsuRoom\Backup;
+
+use KaihatsuRoom\Support\Storage;
+use KaihatsuRoom\Support\ZipIgnore;
+use KaihatsuRoom\Support\ZipReader;
+use KaihatsuRoom\Support\ZipStream;
 
 use Exception;
 use FilesystemIterator;

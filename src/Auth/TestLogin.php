@@ -5,7 +5,9 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom;
+namespace KaihatsuRoom\Auth;
+
+use KaihatsuRoom\Support\Storage;
 
 defined( 'ABSPATH' ) || exit;
 

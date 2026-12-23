@@ -7,18 +7,20 @@
  * Requires PHP: 7.4
  * Author: aozora0000<aozora0000@gmail.com>
  * Text Domain: kaihatsu-room
+ * Update URI: https://github.com/aozora0000/kaihatsu-room
  *
  * @package KaihatsuRoom
  */
 
 use KaihatsuRoom\Autoloader;
-use KaihatsuRoom\Admin;
-use KaihatsuRoom\MailCapture;
-use KaihatsuRoom\PhpIni;
-use KaihatsuRoom\QueryLogger;
-use KaihatsuRoom\Storage;
-use KaihatsuRoom\TestLogin;
-use KaihatsuRoom\WpConfig;
+use KaihatsuRoom\Admin\Admin;
+use KaihatsuRoom\Mail\MailCapture;
+use KaihatsuRoom\Config\PhpIni;
+use KaihatsuRoom\Log\QueryLogger;
+use KaihatsuRoom\Support\Storage;
+use KaihatsuRoom\Auth\TestLogin;
+use KaihatsuRoom\Update\Updater;
+use KaihatsuRoom\Config\WpConfig;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -31,7 +33,7 @@ require_once KAIHATSU_ROOM_DIR . 'src/Autoloader.php';
 Autoloader::register();
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
-	WP_CLI::add_command( 'kaihatsu-room', 'KaihatsuRoom\\Cli' );
+	WP_CLI::add_command( 'kaihatsu-room', 'KaihatsuRoom\\Cli\\Cli' );
 }
 
 register_activation_hook(
@@ -54,6 +56,7 @@ register_deactivation_hook(
 MailCapture::init();
 QueryLogger::init();
 TestLogin::init();
+Updater::init();
 
 if ( is_admin() ) {
 	Admin::init();

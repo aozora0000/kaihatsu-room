@@ -35,7 +35,7 @@ try {
 	define( 'WP_USE_THEMES', false );
 	require_once rtrim( (string) $ddk_job['abspath'], '/\\' ) . '/wp-load.php';
 
-	if ( ! class_exists( '\KaihatsuRoom\Backup' ) ) {
+	if ( ! class_exists( '\KaihatsuRoom\Backup\Backup' ) ) {
 		$ddk_result['message'] = '開発室 (kaihatsu-room) のバックアップクラスが読み込まれていません。';
 		$ddk_write_result( $ddk_result );
 		exit( 1 );
@@ -45,16 +45,16 @@ try {
 	if ( 'create' === $command ) {
 		$dirs = isset( $ddk_job['dirs'] ) && is_array( $ddk_job['dirs'] ) ? $ddk_job['dirs'] : array();
 		$name = isset( $ddk_job['name'] ) ? (string) $ddk_job['name'] : '';
-		$data = \KaihatsuRoom\Backup::create_archive( $dirs, $name );
+		$data = \KaihatsuRoom\Backup\Backup::create_archive( $dirs, $name );
 	} elseif ( 'create-individual' === $command ) {
 		$dirs = isset( $ddk_job['dirs'] ) && is_array( $ddk_job['dirs'] ) ? $ddk_job['dirs'] : array();
 		$name = isset( $ddk_job['name'] ) ? (string) $ddk_job['name'] : '';
-		$data = \KaihatsuRoom\Backup::create_individual_archives( $dirs, $name );
+		$data = \KaihatsuRoom\Backup\Backup::create_individual_archives( $dirs, $name );
 	} elseif ( 'extract' === $command ) {
 		$file      = isset( $ddk_job['file'] ) ? (string) $ddk_job['file'] : '';
 		$dest      = isset( $ddk_job['destination'] ) ? (string) $ddk_job['destination'] : '';
 		$overwrite = ! empty( $ddk_job['overwrite'] );
-		$data      = \KaihatsuRoom\Backup::extract_archive( $file, $dest, $overwrite );
+		$data      = \KaihatsuRoom\Backup\Backup::extract_archive( $file, $dest, $overwrite );
 	} else {
 		$data = new WP_Error( 'backup_unknown_command', '不明なバックアップコマンドです。' );
 	}

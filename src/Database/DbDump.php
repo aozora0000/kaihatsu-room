@@ -8,7 +8,10 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom;
+namespace KaihatsuRoom\Database;
+
+use KaihatsuRoom\Support\Storage;
+use KaihatsuRoom\Support\ZipStream;
 
 use RuntimeException;
 use Throwable;

@@ -7,10 +7,10 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\DbDump;
-use KaihatsuRoom\DbRestore;
-use KaihatsuRoom\ZipReader;
-use KaihatsuRoom\ZipStream;
+use KaihatsuRoom\Database\DbDump;
+use KaihatsuRoom\Database\DbRestore;
+use KaihatsuRoom\Support\ZipReader;
+use KaihatsuRoom\Support\ZipStream;
 use WP_Error;
 use WP_UnitTestCase;
 

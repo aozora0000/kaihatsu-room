@@ -7,9 +7,9 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\DbAnonymizer;
-use KaihatsuRoom\DbDump;
-use KaihatsuRoom\ZipReader;
+use KaihatsuRoom\Database\DbAnonymizer;
+use KaihatsuRoom\Database\DbDump;
+use KaihatsuRoom\Support\ZipReader;
 use WP_UnitTestCase;
 
 // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names are generated internally for test fixtures.

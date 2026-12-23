@@ -7,7 +7,7 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\Storage;
+use KaihatsuRoom\Support\Storage;
 use WP_UnitTestCase;
 
 class StorageTest extends WP_UnitTestCase {

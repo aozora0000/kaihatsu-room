@@ -61,7 +61,7 @@ Why:
 
 ### 主な機能
 
-1. `wp-config.php` のデバッグ設定（`WP_DEBUG`, `WP_DEBUG_DISPLAY`, `display_errors`, `WP_DEBUG_LOG`, `SAVEQUERIES`）を管理画面から ON/OFF。設定画面から PHP 実行設定（`memory_limit`, `post_max_size`, `upload_max_filesize`, `max_execution_time`, `max_input_time`）も設定可能で、Apache mod_php は `.htaccess` の `php_value`、それ以外の SAPI（PHP-FPM・CGI など）は `.user.ini` へ自動で書き分ける。設定画面の「クリーン」セクションから `wp-config.php`（バックアップがあれば復元してバックアップ削除、無ければ管理ブロック削除）、`.htaccess`、`.user.ini`（管理ブロックのみ削除）の個別復旧、`wp-content/kaihatsu-room` 内の生成物のクリーン（`.htaccess` / `index.php` は保持）、および復旧とクリーンをまとめて実行する「復旧とクリーンのすべてを実行」が可能。設定画面の一番下に PHP バージョン / PHP SAPI / サーバーソフトウェア / OS / WordPress バージョン / DB サーバーバージョン / DB 名 / テーブルプレフィックス / 文字コード・照合順序 / 主要 PHP 実行設定を「環境情報」として表示
+1. `wp-config.php` のデバッグ設定（`WP_DEBUG`, `WP_DEBUG_DISPLAY`, `display_errors`, `WP_DEBUG_LOG`, `SAVEQUERIES`）を管理画面から ON/OFF。設定画面から PHP 実行設定（`memory_limit`, `post_max_size`, `upload_max_filesize`, `max_execution_time`, `max_input_time`, `error_reporting`, `display_errors`, `display_startup_errors`, `log_errors`）も設定可能（`error_reporting` はエラー定数と `&` / `|` / `^` / `~` / `( )` 演算子による式ビルダー、定数ごとの説明、6 プリセット連動、現在の設定を初期値とし、評価結果の整数ビットマスクを保存）で、Apache mod_php は `.htaccess` の `php_value`、それ以外の SAPI（PHP-FPM・CGI など）は `.user.ini` へ自動で書き分ける。設定画面の「クリーン」セクションから `wp-config.php`（バックアップがあれば復元してバックアップ削除、無ければ管理ブロック削除）、`.htaccess`、`.user.ini`（管理ブロックのみ削除）の個別復旧、`wp-content/kaihatsu-room` 内の生成物のクリーン（`.htaccess` / `index.php` は保持）、および復旧とクリーンをまとめて実行する「復旧とクリーンのすべてを実行」が可能。設定画面の一番下に PHP バージョン / PHP SAPI / サーバーソフトウェア / OS / WordPress バージョン / DB サーバーバージョン / DB 名 / テーブルプレフィックス / 文字コード・照合順序 / 主要 PHP 実行設定を「環境情報」として表示
 2. `pre_wp_mail` でメール送信を捕捉し、送信せず `wp-content/kaihatsu-room/email/` へ `.eml` ファイルとして保存（DB には保存しない）・管理画面で閲覧（一覧は古い順に逆順表示）・`.eml` ダウンロード。捕捉設定（`kaihatsu_room_mail_capture_enabled`）はデフォルト OFF で、開発室設定画面の「テストメール捕捉設定」スイッチから ON/OFF 可能（OFF 時は横取りせず、メールトラップ画面のテストメールボタンも無効）。設定画面のメールトラップ横に ON中 / OFF中 を表示
 3. `WP_DEBUG_LOG`（保存先 `wp-content/kaihatsu-room/debug.log`）の内容を新しい順に表示し、AJAX で自動更新（既定 10 秒、5 / 10 / 30 / 60 秒）・ダウンロード・クリア・`テストログを出力` ボタン。ログ表示は横幅いっぱい
 4. `SAVEQUERIES` のクエリログを JSONL で記録し、新しい順に表示・手動更新・クリア（自動更新なし）
@@ -124,34 +124,63 @@ npm run test:env:destroy
 ├── phpcs-compat.xml.dist          # バージョン互換チェック専用設定
 ├── phpunit.xml.dist               # PHPUnit 設定（unit / functional スイート）
 ├── package.json
+├── releases.json                  # GitHub Releases 自動更新用マニフェスト
+├── LICENSE                        # GPL-2.0-or-later
 ├── AGENTS.md
 ├── README.md
 ├── bin/
 │   └── backup-worker.php          # ZIP 作成・解凍用の PHP CLI ワーカー
 ├── scripts/
-│   └── sync-version.mjs           # package.json の version を正として各バージョン表記を同期
+│   ├── sync-version.mjs           # package.json の version を正として各バージョン表記を同期
+│   └── update-releases.mjs        # releases.json の検証・更新
 ├── src/
-│   ├── Autoloader.php             # PSR-4 オートローダー（名前空間 KaihatsuRoom）
-│   ├── Admin.php                  # 管理画面、AJAX、admin-post ハンドラー
-│   ├── Backup.php                 # ZIP バックアップ作成・一覧・解凍・アップロード上書き・削除
-│   ├── Cli.php                    # WP-CLI コマンド（wp kaihatsu-room）
-│   ├── DbAnonymizer.php           # DB ダンプ・リストア用の個人情報・Email 無害化
-│   ├── DbDump.php                 # DB ダンプ生成・統計取得・dbdump 保存・一覧・ダウンロード
-│   ├── DbRestore.php              # DB リストアの SQL 監査・スクラッチ検証・事前バックアップ・インポート
-│   ├── PhpIni.php                 # .htaccess / .user.ini の PHP 実行設定を SAPI で書き分け
-│   ├── MailCapture.php            # メール捕捉（EML ファイル保存・解析）
-│   ├── QueryLogger.php            # クエリログの記録・読み取り
-│   ├── Storage.php                # 保護ディレクトリ、ログ・メールパス、tail 読み込み
-│   ├── TestLogin.php              # テスト用パスワードによるログイン上書きフィルター
-│   ├── WpConfig.php               # wp-config.php のトークン解析・安全な書き換え・復旧
-│   ├── ZipIgnore.php              # .zipignore（gitignore 風）マッチャー
-│   ├── ZipReader.php              # 純 PHP の ZIP リーダー（ZipArchive/Phar 不要）
-│   └── ZipStream.php              # 一時ファイルなしのストリーミング ZIP ライター
+│   ├── Autoloader.php             # PSR-4 オートローダー（KaihatsuRoom\）
+│   ├── Admin/
+│   │   ├── Admin.php              # メニュー・フック登録・共通ヘルパー
+│   │   ├── Pages/
+│   │   │   ├── SettingsPage.php   # 設定画面・設定/復旧/バージョンチェック処理
+│   │   │   ├── MailsPage.php      # メールトラップ画面・処理
+│   │   │   ├── DebugLogPage.php   # デバッグログ画面・処理
+│   │   │   ├── QueryLogPage.php   # クエリログ画面・処理
+│   │   │   ├── LoginLogPage.php   # ログイン履歴画面・処理
+│   │   │   ├── BackupsPage.php    # バックアップ画面・処理
+│   │   │   └── DbPage.php         # DBダンプ・リストア画面・処理
+│   │   └── Ajax/
+│   │       ├── DebugLogAjax.php   # デバッグログ AJAX
+│   │       └── QueryLogAjax.php   # クエリログ AJAX
+│   ├── Auth/
+│   │   └── TestLogin.php          # テスト用パスワードによるログイン上書きフィルター
+│   ├── Backup/
+│   │   └── Backup.php             # ZIP バックアップ作成・一覧・解凍・アップロード上書き・削除
+│   ├── Cli/
+│   │   └── Cli.php                # WP-CLI コマンド（wp kaihatsu-room）
+│   ├── Config/
+│   │   ├── PhpIni.php             # .htaccess / .user.ini の PHP 実行設定を SAPI で書き分け
+│   │   └── WpConfig.php           # wp-config.php のトークン解析・安全な書き換え・復旧
+│   ├── Database/
+│   │   ├── DbAnonymizer.php       # DB ダンプ・リストア用の個人情報・Email 無害化
+│   │   ├── DbDump.php             # DB ダンプ生成・統計取得・dbdump 保存・一覧・ダウンロード
+│   │   └── DbRestore.php          # DB リストアの SQL 監査・スクラッチ検証・事前バックアップ・インポート
+│   ├── Log/
+│   │   └── QueryLogger.php        # クエリログの記録・読み取り
+│   ├── Mail/
+│   │   └── MailCapture.php        # メール捕捉（EML ファイル保存・解析）
+│   ├── Support/
+│   │   ├── Storage.php            # 保護ディレクトリ、ログ・メールパス、tail 読み込み
+│   │   ├── ZipIgnore.php          # .zipignore（gitignore 風）マッチャー
+│   │   ├── ZipReader.php          # 純 PHP の ZIP リーダー（ZipArchive/Phar 不要）
+│   │   └── ZipStream.php          # 一時ファイルなしのストリーミング ZIP ライター
+│   └── Update/
+│       ├── PackageVerifier.php    # 配布 ZIP の URL/チェックサム/内容検証
+│       ├── ReleaseRepository.php  # releases.json 取得・キャッシュ・スキーマ検証
+│       ├── ReleaseResolver.php    # PHP/WordPress 互換性を考慮した最新版選択
+│       └── Updater.php            # WordPress 更新フック・ダウンロード・展開統合
 ├── assets/
 │   ├── admin.css
 │   └── admin.js                   # 自動更新、スイッチ表示、Select2 風 UI、解凍/アップロード確認
 └── tests/
     ├── bootstrap.php              # WordPress テストスイート用ブートストラップ
+    ├── Unit/ReleaseResolverTest.php
     ├── Unit/ZipIgnoreTest.php     # .zipignore マッチングの Unit テスト
     ├── Unit/ZipStreamTest.php     # WordPress 非依存の Unit テスト
     └── Functional/                # WordPress 統合の Functional テスト
@@ -161,17 +190,20 @@ npm run test:env:destroy
         ├── DbAnonymizerTest.php
         ├── DbRestoreTest.php
         ├── MailCaptureTest.php
+        ├── PackageVerifierTest.php
         ├── PhpIniTest.php
         ├── PluginTest.php
         ├── QueryLoggerTest.php
+        ├── ReleaseRepositoryTest.php
         ├── StorageTest.php
         ├── TestLoginTest.php
+        ├── UpdaterTest.php
         └── WpConfigTest.php
 ```
 
 ## 開発時のルール
 
-- クラスは PSR-4（名前空間 `KaihatsuRoom`、`src/` 配下のパスカルケースのファイル名 `Admin.php` / `Backup.php` など。クラス名に `DevDebug` プレフィックスは付けない）に従い、`src/Autoloader.php` で読み込む。新しいクラスも同じ規則で追加する。
+- クラスは PSR-4（ルート名前空間 `KaihatsuRoom\` を `src/` に対応させ、目的ごとのサブ名前空間 `KaihatsuRoom\Admin` / `KaihatsuRoom\Admin\Pages` / `KaihatsuRoom\Admin\Ajax` / `KaihatsuRoom\Auth` / `KaihatsuRoom\Backup` / `KaihatsuRoom\Cli` / `KaihatsuRoom\Config` / `KaihatsuRoom\Database` / `KaihatsuRoom\Log` / `KaihatsuRoom\Mail` / `KaihatsuRoom\Support` / `KaihatsuRoom\Update` に配置する。クラス名に `DevDebug` プレフィックスは付けない）に従い、`src/Autoloader.php` で読み込む。新しいクラスも同じ規則で追加する。
 - **必須**: PHP は 7.4〜8.5 のすべてのバージョンで動作し、Deprecated / Warning / Notice / Strict Standards を一切出さないコードで作る。PHP 7.4 未満または 8.5 超の構文・API を使わず、非正規キャスト `(integer)` 等、暗黙 nullable、`str_getcsv()` の `$escape` 省略、非推奨 mysqli/SPL/Reflection 関数なども禁止する。`phpcs.xml.dist` / `phpcs-compat.xml.dist` の `testVersion` は `7.4-8.5` を維持し、`composer lint:compat`、利用可能な PHP バージョンでの `php -l`、PHP 8.5 の `error_reporting(E_ALL)` での実行確認を必須とする。テストや実行時に Deprecated / Warning を許容する実装・抑制でごまかさない。
 - 定数は `KAIHATSU_ROOM_*`、メインファイルは `kaihatsu-room.php`、テキストドメイン・スラッグ・オプション・フック・nonce は `kaihatsu-room` / `kaihatsu_room` を使う。
 - WordPress のコーディング規約に従い、出力はエスケープ、DB 操作は `$wpdb` のプレースホルダーを使う。
@@ -190,7 +222,8 @@ npm run test:env:destroy
 - テストは `tests/Unit`（WordPress 非依存の Unit テスト）と `tests/Functional`（WordPress 統合の機能テスト）に分ける。テスト環境は `.wp-env.test.json`（port 8889）を使い、開発 DB に対して PHPUnit を実行しない。
 - DB ダンプは全体バッファを作らず `ZipStream` で `wp-content/kaihatsu-room/dbdump/` のファイルへ書き出す（バックアップは `wp-content/kaihatsu-room/backups/`）。テーブル名は `SHOW FULL TABLES` の結果と照合してから識別子としてクォートし、データ行は mysqli の unbuffered クエリで順次取得する。作成・ダウンロード・削除・SQL チェック・保存済みダンプからのリストアの各ハンドラーでは capability と nonce を検証し、ファイル名は `resolve_dump_path()` で dbdump ディレクトリ内に限定する。構造とデータは独立して選択でき、統計は `information_schema.TABLES` から取得する。保存済みダンプの SQL チェックは `DbRestore::validate_upload()` を使い、静的監査とスクラッチ検証のみ行って実テーブルを変更しない。ダンプ／リストアの「個人情報・メールアドレスを無害化」チェックはデフォルト OFF で、`DbAnonymizer` が文字列リテラルのみを長さを保って無害化する（シリアライズ長を壊さない）。無害化ルールは `kaihatsu_room_anonymize_rules` オプションに保存し、`DbAnonymizer::default_rules()` の初期ルール（メール・電話・携帯・IPv4・郵便番号）をデフォルトとする。`DbAnonymizer::get_rules()` は解決済みルールを static キャッシュし、`save_rules()` / `reset_defaults()` / `clear_cache()` でキャッシュを無効化する。各ルールはフック名・フックパターン（正規表現）・置換パターン・置換データ・ランダムフラグを持ち、不正な正規表現や重複フック名は保存を拒否する。管理画面の設定フォームは `manage_options` + nonce を検証し、ランダム ON 時は置換データ入力を無効化して JS と PHP の両方で扱い、ランダム置換は置換データを使わず文字種と長さを保つ。リセット操作（開発室設定「クリーン」欄の赤枠ボタン、`handle_reset_anonymize_rules`）でオプションを削除してデフォルトに戻し、設定画面へ戻す。unbuffered クエリ中にオプション取得を行わないよう、`stream_sql()` でルールを事前取得して `format_value()` に渡す。
 - DB リストアは静的監査（許可された `SET` / `DROP TABLE` / `CREATE TABLE` / `INSERT` のみ）と、スクラッチテーブルに対する実行検証を両方通過してから、対象テーブルを削除・再作成してインポートする。検証失敗時は元のテーブルを変更しない。スクラッチテーブルとセッション設定は必ず後始末する。検証合格後、削除・インポート前に `DbDump::create_archive()` で全テーブルのリストア前バックアップ（`pre-restore-日時.zip`）を自動作成し、失敗時は `restore_backup_failed` で中止する。DB リストアにプラグイン独自のサイズ上限は付けず、アップロード上限は PHP の `upload_max_filesize` / `post_max_size` に委ねる。
-- PHP 実行設定の編集（`PhpIni`）は `PHP_SAPI` により Apache mod_php 系（`apache`, `apache2handler`, `apache2filter`）はルート `.htaccess` に `php_value <name> <value>`、それ以外は `.user.ini` に `<name> = <value>` を管理マーカーブロックで書き込む（フィルター `kaihatsu_room_php_ini_use_htaccess` で上書き可）。管理対象は `memory_limit`, `post_max_size`, `upload_max_filesize`, `max_execution_time`, `max_input_time` の 5 つ。`.htaccess` に `php_value` を書けない SAPI では `.htaccess` を使わない。もう一方のファイルの管理ブロックは自動削除し、WordPress のリライト設定など他ブロックは保持する。サイズ（`-1` 可は memory_limit のみ）と秒数（`max_input_time` のみ `-1` 可）を検証し、`upload_max_filesize <= post_max_size` をチェック、atomic に書き換え、管理画面では capability と nonce を検証する。
+- PHP 実行設定の編集（`PhpIni`）は `PHP_SAPI` により Apache mod_php 系（`apache`, `apache2handler`, `apache2filter`）はルート `.htaccess` に `php_value <name> <value>`、それ以外は `.user.ini` に `<name> = <value>` を管理マーカーブロックで書き込む（フィルター `kaihatsu_room_php_ini_use_htaccess` で上書き可）。管理対象は `memory_limit`, `post_max_size`, `upload_max_filesize`, `max_execution_time`, `max_input_time`, `error_reporting`, `display_errors`, `display_startup_errors`, `log_errors` の 9 つ。`.htaccess` に `php_value` を書けない SAPI では `.htaccess` を使わない。もう一方のファイルの管理ブロックは自動削除し、WordPress のリライト設定など他ブロックは保持する。サイズ（`-1` 可は memory_limit のみ）と秒数（`max_input_time` のみ `-1` 可）、`error_reporting` はエラー定数・`error_reporting()`・`&` / `|` / `^` / `~` / `( )` を再帰下降パーサーで安全に評価（未知定数・不正文字・不正演算子を拒否し、`E_ALL` でマスクした整数文字列を保存。プリセット 6 種と連動し、定数ごとの日本語説明を表示。`E_STRICT` は PHP 8.4+ で定数参照が deprecated になるためリテラル値を使用し、`E_ALL` は実行時の `defined('E_ALL')` 値を使用）、`display_errors` / `display_startup_errors` / `log_errors` の真偽値（On/Off 正規化）を検証し、`upload_max_filesize <= post_max_size` をチェック、atomic に書き換え、管理画面では capability と nonce を検証する。`wp-config.php` の display_errors ini_set が優先される旨を UI に明記する。
+- GitHub Releases 自動更新（`Updater` / `ReleaseRepository` / `ReleaseResolver` / `PackageVerifier`）は `Update URI: https://github.com/aozora0000/kaihatsu-room` を基底に、開発室設定の「バージョン」欄に `バージョンをチェック` ボタン（`admin_post_kaihatsu_room_check_version`、`manage_options` + nonce）を配置し、`Updater::check_version_status( true )` で更新可能・最新・環境非互換を判定して通知する。`releases.json`（`schema_version` / `slug` / `releases[]`、PHP/WordPress の下限・上限・prerelease・withdrawn 対応）を取得して互換性のある最新安定版のみを選択する。標準フック `update_plugins_github.com` / `pre_set_site_transient_update_plugins` / `plugins_api` / `upgrader_pre_download` / `upgrader_source_selection` / `upgrader_process_complete` を使い、12時間の site transient キャッシュ（ETag 304 対応、失敗時の正常キャッシュ保持、短時間の負のキャッシュ、`force-check` 対応）を行う。配布 ZIP は信頼済み HTTPS GitHub Releases URL のみ許可し、SHA-256、ZIP パス安全性、シンボリックリンク/暗号化、メイン `kaihatsu-room.php` の Plugin Name/Version を検証する。ルート直下型 ZIP は `kaihatsu-room/` へ正規化し、他プラグインの更新には干渉しない。PHPUnit では HTTP をモックして実 GitHub へ接続しない。
 - テスト用パスワードログイン（`TestLogin`）はデフォルト OFF。オプション `kaihatsu_room_test_login_enabled` / `kaihatsu_room_test_login_password`（平文） / `kaihatsu_room_test_login_users`（許可ユーザー ID 配列） / `kaihatsu_room_test_login_timeout_seconds`（デフォルト 3600） / `kaihatsu_room_test_login_changed_at`（最終変更 Unix 時刻）を管理し、`TestLogin::is_active()`（設定 ON かつ `WP_DEBUG` 有効）のときのみ `authenticate` フィルター（優先度 30・3 引数）が動作する。`is_enabled()` 等のアクセス時に最終変更から時間制限を経過していれば `OPTION_ENABLED` を 0 にして自動 OFF にし、`changed_at` を更新する。`TestLogin::save_settings()` はパスワードが空のまま ON にしようとすると `WP_Error`（`test_login_password_required`）を返して保存を拒否し、管理画面ハンドラーもエラー表示する。4 引数目で時間制限秒数を受け取り（<1 はデフォルト 3600）、保存時に `changed_at = time()` を記録する。`hash_equals()` によるパスワード一致と許可ユーザー ID を確認して対象 `WP_User` を返し、ログイン名に加えメールアドレスも受け付ける。無効時・不一致時は元の `$user` を返す。動作中は `admin_head` で左管理メニューを赤色にし、`admin_bar_menu` で右上ユーザー名横に「簡易ログインモード中」ノードを追加する。管理画面フォームは `manage_options` + nonce を検証する。テスト用パスワードログインの専用アクセスログ画面は `Storage::get_test_login_log_path()` の JSONL を新しい順に表示し、`manage_options` + nonce 付きクリアボタンで空にする。プラグイン無効化フックとアンインストール時は `WpConfig::restore()` / `PhpIni::restore('all')` で設定ファイルを復旧し、`TestLogin::disable()` でログイン OFF・パスワード/ユーザー/時間制限/最終変更の各設定削除を行う（アンインストールはデータディレクトリ削除前に復旧を実行し、5 オプションも削除する）。
 - プラグイン自身の管理 AJAX / admin-post リクエストをクエリログに記録しないこと（無限増殖防止）。
 - クエリログ画面は自動更新なし（手動更新のみ）。デバッグログ画面は自動更新あり（既定 10 秒、5 / 10 / 30 / 60 秒）で、表示エリアは横幅いっぱいに使う。

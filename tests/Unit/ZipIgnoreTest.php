@@ -7,7 +7,7 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\ZipIgnore;
+use KaihatsuRoom\Support\ZipIgnore;
 use PHPUnit\Framework\TestCase;
 
 /**

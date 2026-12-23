@@ -7,8 +7,8 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\Storage;
-use KaihatsuRoom\WpConfig;
+use KaihatsuRoom\Support\Storage;
+use KaihatsuRoom\Config\WpConfig;
 use WP_UnitTestCase;
 
 class WpConfigTest extends WP_UnitTestCase {

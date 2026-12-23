@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: sans-serif; max-width: 650px; margin: 20px auto; line-height: 1.6; }
+        .box { background: #f4f4f4; padding: 12px; border-radius: 6px; margin-bottom: 16px; }
+        input[type="text"] { width: 100%; font-family: monospace; font-size: 16px; padding: 8px; box-sizing: border-box; }
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        label { font-family: monospace; font-size: 14px; cursor: pointer; }
+        .error { color: red; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<h3>PHP error_reporting() ビット演算ビルダー</h3>
+
+<!-- 式を直接入力する欄 -->
+<div class="box">
+    <label><strong>式を入力 / 自動生成結果：</strong></label>
+    <input type="text" id="exprInput" value="E_ALL & ~E_NOTICE & ~E_DEPRECATED">
+    <div id="errorMsg" class="error"></div>
+    <p style="margin: 8px 0 0;">
+        計算結果（整数値）: <strong id="intVal">0</strong><br>
+        PHPコード: <code id="phpCode">error_reporting(0);</code>
+    </p>
+</div>
+
+<!-- 定数チェックボックス一覧 -->
+<div class="grid" id="checkboxContainer"></div>
+
+<script>
+    // PHP 8.x 基準のエラー定数一覧
+    const PHP_ERRORS = {
+        E_ERROR: 1,
+        E_WARNING: 2,
+        E_PARSE: 4,
+        E_NOTICE: 8,
+        E_CORE_ERROR: 16,
+        E_CORE_WARNING: 32,
+        E_COMPILE_ERROR: 64,
+        E_COMPILE_WARNING: 128,
+        E_USER_ERROR: 256,
+        E_USER_WARNING: 512,
+        E_USER_NOTICE: 1024,
+        E_STRICT: 2048,
+        E_RECOVERABLE_ERROR: 4096,
+        E_DEPRECATED: 8192,
+        E_USER_DEPRECATED: 16384,
+    };
+    const E_ALL = 32767; // PHP 8.x の E_ALL
+
+    const container = document.getElementById('checkboxContainer');
+    const exprInput = document.getElementById('exprInput');
+    const intValEl = document.getElementById('intVal');
+    const phpCodeEl = document.getElementById('phpCode');
+    const errorMsgEl = document.getElementById('errorMsg');
+
+    // チェックボックスを生成
+    Object.entries(PHP_ERRORS).forEach(([name, val]) => {
+        const label = document.createElement('label');
+        label.innerHTML = `<input type="checkbox" data-name="${name}" value="${val}"> ${name} (${val})`;
+        container.appendChild(label);
+    });
+
+    const checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
+
+    // 1. テキスト入力の式（&, |, ^, ~, (, )）を安全に評価する関数
+    function evaluateExpression(expr) {
+        errorMsgEl.textContent = '';
+        // 定数名を数値に置換
+        let parsed = expr.replace(/\bE_[A-Z_]+\b/g, (match) => {
+            if (match === 'E_ALL') return E_ALL;
+            if (match in PHP_ERRORS) return PHP_ERRORS[match];
+            throw new Error(`未知の定数です: ${match}`);
+        });
+
+        // 安全のため、数字・演算子(& | ^ ~ ( ))・空白以外が含まれていたら弾く
+        if (!/^[\d\s&|^~()]+$/.test(parsed)) {
+            throw new Error('使用できない文字が含まれています（使える演算子: & | ^ ~ ( )）');
+        }
+
+        return Function(`"use strict"; return (${parsed});`)();
+    }
+
+    // 2. 数値からチェックボックスと表示を更新
+    function updateFromValue(val, updateInputText = false) {
+        const masked = val & E_ALL;
+        intValEl.textContent = masked;
+        phpCodeEl.textContent = `error_reporting(${exprInput.value.trim() || 0});`;
+
+        checkboxes.forEach(cb => {
+            const bit = Number(cb.value);
+            cb.checked = (masked & bit) === bit;
+        });
+
+        if (updateInputText) {
+            const checked = checkboxes.filter(cb => cb.checked).map(cb => cb.dataset.name);
+            const unchecked = checkboxes.filter(cb => !cb.checked).map(cb => cb.dataset.name);
+
+            let expr = '0';
+            if (checked.length === checkboxes.length) {
+                expr = 'E_ALL';
+            } else if (checked.length > unchecked.length) {
+                // 半数以上ONなら「E_ALL & ~除外」形式にする
+                expr = 'E_ALL & ' + unchecked.map(n => `~${n}`).join(' & ');
+            } else if (checked.length > 0) {
+                // 半数以下なら「A | B」形式にする
+                expr = checked.join(' | ');
+            }
+            exprInput.value = expr;
+            phpCodeEl.textContent = `error_reporting(${expr});`;
+        }
+    }
+
+    // イベントリスナー：テキスト入力時
+    exprInput.addEventListener('input', () => {
+        try {
+            const val = evaluateExpression(exprInput.value);
+            updateFromValue(val, false);
+        } catch (e) {
+            errorMsgEl.textContent = e.message;
+        }
+    });
+
+    // イベントリスナー：チェックボックス変更時
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', () => {
+            const total = checkboxes.reduce((acc, c) => c.checked ? acc | Number(c.value) : acc, 0);
+            errorMsgEl.textContent = '';
+            updateFromValue(total, true);
+        });
+    });
+
+    // 初期反映
+    exprInput.dispatchEvent(new Event('input'));
+</script>
+</body>
+</html>

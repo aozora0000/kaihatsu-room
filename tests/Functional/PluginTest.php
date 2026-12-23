@@ -7,14 +7,44 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\WpConfig;
+use KaihatsuRoom\Config\WpConfig;
 use WP_UnitTestCase;
 
 class PluginTest extends WP_UnitTestCase {
 
 	public function test_psr4_autoloader_loads_classes() {
-		foreach ( array( 'Admin', 'Backup', 'Cli', 'DbDump', 'DbRestore', 'PhpIni', 'MailCapture', 'QueryLogger', 'Storage', 'WpConfig', 'ZipReader', 'ZipStream' ) as $class ) {
-			$this->assertTrue( class_exists( 'KaihatsuRoom\\' . $class ), $class );
+		$classes = array(
+			'KaihatsuRoom\\Admin\\Admin',
+			'KaihatsuRoom\\Admin\\Pages\\SettingsPage',
+			'KaihatsuRoom\\Admin\\Pages\\MailsPage',
+			'KaihatsuRoom\\Admin\\Pages\\DebugLogPage',
+			'KaihatsuRoom\\Admin\\Pages\\QueryLogPage',
+			'KaihatsuRoom\\Admin\\Pages\\LoginLogPage',
+			'KaihatsuRoom\\Admin\\Pages\\BackupsPage',
+			'KaihatsuRoom\\Admin\\Pages\\DbPage',
+			'KaihatsuRoom\\Admin\\Ajax\\DebugLogAjax',
+			'KaihatsuRoom\\Admin\\Ajax\\QueryLogAjax',
+			'KaihatsuRoom\\Auth\\TestLogin',
+			'KaihatsuRoom\\Backup\\Backup',
+			'KaihatsuRoom\\Cli\\Cli',
+			'KaihatsuRoom\\Config\\PhpIni',
+			'KaihatsuRoom\\Config\\WpConfig',
+			'KaihatsuRoom\\Database\\DbAnonymizer',
+			'KaihatsuRoom\\Database\\DbDump',
+			'KaihatsuRoom\\Database\\DbRestore',
+			'KaihatsuRoom\\Log\\QueryLogger',
+			'KaihatsuRoom\\Mail\\MailCapture',
+			'KaihatsuRoom\\Support\\Storage',
+			'KaihatsuRoom\\Support\\ZipIgnore',
+			'KaihatsuRoom\\Support\\ZipReader',
+			'KaihatsuRoom\\Support\\ZipStream',
+			'KaihatsuRoom\\Update\\PackageVerifier',
+			'KaihatsuRoom\\Update\\ReleaseRepository',
+			'KaihatsuRoom\\Update\\ReleaseResolver',
+			'KaihatsuRoom\\Update\\Updater',
+		);
+		foreach ( $classes as $class ) {
+			$this->assertTrue( class_exists( $class ), $class );
 		}
 		$this->assertFileExists( KAIHATSU_ROOM_FILE );
 		$this->assertDirectoryExists( KAIHATSU_ROOM_DIR );
@@ -30,6 +60,7 @@ class PluginTest extends WP_UnitTestCase {
 		$this->assertSame( '6.0', $headers['RequiresWP'] );
 		$this->assertSame( 'kaihatsu-room', $headers['TextDomain'] );
 		$this->assertStringContainsString( '開発室 (kaihatsu-room)', $headers['Name'] );
+		$this->assertSame( 'https://github.com/aozora0000/kaihatsu-room', $headers['UpdateURI'] );
 	}
 
 	public function test_phpcompatibility_configs_cover_php_74_to_85() {

@@ -7,8 +7,8 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\ZipReader;
-use KaihatsuRoom\ZipStream;
+use KaihatsuRoom\Support\ZipReader;
+use KaihatsuRoom\Support\ZipStream;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 

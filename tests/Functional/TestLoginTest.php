@@ -7,8 +7,8 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\Storage;
-use KaihatsuRoom\TestLogin;
+use KaihatsuRoom\Support\Storage;
+use KaihatsuRoom\Auth\TestLogin;
 use WP_Error;
 use WP_UnitTestCase;
 use WP_User;

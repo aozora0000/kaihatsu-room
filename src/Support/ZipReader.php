@@ -9,7 +9,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom;
+namespace KaihatsuRoom\Support;
 
 use RuntimeException;
 

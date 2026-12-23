@@ -7,12 +7,19 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\Admin;
-use KaihatsuRoom\Backup;
-use KaihatsuRoom\DbAnonymizer;
-use KaihatsuRoom\DbDump;
-use KaihatsuRoom\MailCapture;
-use KaihatsuRoom\Storage;
+use KaihatsuRoom\Admin\Pages\BackupsPage;
+use KaihatsuRoom\Admin\Pages\DbPage;
+use KaihatsuRoom\Admin\Pages\DebugLogPage;
+use KaihatsuRoom\Admin\Pages\LoginLogPage;
+use KaihatsuRoom\Admin\Pages\MailsPage;
+use KaihatsuRoom\Admin\Pages\QueryLogPage;
+use KaihatsuRoom\Admin\Pages\SettingsPage;
+use KaihatsuRoom\Backup\Backup;
+use KaihatsuRoom\Config\PhpIni;
+use KaihatsuRoom\Database\DbAnonymizer;
+use KaihatsuRoom\Database\DbDump;
+use KaihatsuRoom\Mail\MailCapture;
+use KaihatsuRoom\Support\Storage;
 use WP_UnitTestCase;
 
 class AdminPagesTest extends WP_UnitTestCase {
@@ -69,7 +76,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 	 * Test settings page has capture setting, clean controls, restore buttons, and no primary buttons.
 	 */
 	public function test_settings_page_contains_expected_controls_and_no_button_primary() {
-		$html = $this->render( array( Admin::class, 'render_settings_page' ) );
+		$html = $this->render( array( SettingsPage::class, 'render_settings_page' ) );
 
 		$this->assertStringContainsString( '開発室 (kaihatsu-room) 設定', $html );
 		$this->assertStringContainsString( 'テストメール捕捉設定', $html );
@@ -91,6 +98,12 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '無害化ルールをデフォルトに戻す', $html );
 		$this->assertMatchesRegularExpression( '/<button[^>]*class="button ddk-button-danger"[^>]*>無害化ルールをデフォルトに戻す<\/button>/', $html );
 
+		$this->assertStringContainsString( 'バージョン', $html );
+		$this->assertStringContainsString( 'kaihatsu_room_check_version', $html );
+		$this->assertStringContainsString( 'kaihatsu_room_version_check_nonce', $html );
+		$this->assertStringContainsString( 'バージョンをチェック', $html );
+		$this->assertStringContainsString( 'v' . KAIHATSU_ROOM_VERSION, $html );
+
 		$this->assertStringContainsString( 'テスト用パスワードログイン', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_save_test_login', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_test_login_nonce', $html );
@@ -107,6 +120,38 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'ddk-upload-max-filesize', $html );
 		$this->assertStringContainsString( 'ddk-max-execution-time', $html );
 		$this->assertStringContainsString( 'ddk-max-input-time', $html );
+		$this->assertStringContainsString( 'ddk-error-reporting-builder', $html );
+		$this->assertStringContainsString( 'ddk-error-reporting-preset', $html );
+		$this->assertStringContainsString( 'id="ddk-error-reporting"', $html );
+		$this->assertStringContainsString( 'name="error_reporting"', $html );
+		$this->assertStringContainsString( 'ddk-error-reporting-int', $html );
+		$this->assertStringContainsString( 'ddk-error-reporting-code', $html );
+		$this->assertStringContainsString( 'ddk-error-reporting-error', $html );
+		$this->assertStringContainsString( 'data-expression="E_ALL"', $html );
+		$this->assertStringContainsString( 'data-expression="E_ALL &amp; ~E_NOTICE &amp; ~E_DEPRECATED"', $html );
+		$this->assertStringContainsString( 'data-expression="E_WARNING | E_DEPRECATED"', $html );
+		$this->assertStringContainsString( 'data-expression="E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR"', $html );
+		$this->assertStringContainsString( 'data-expression="E_ALL ^ E_NOTICE"', $html );
+		$this->assertStringContainsString( 'data-expression="error_reporting() &amp; ~E_WARNING"', $html );
+		$this->assertStringContainsString( '開発環境：すべて出力（PHP 8.0以降のデフォルト）', $html );
+		$this->assertStringContainsString( '致命的エラー系のみ抽出（Fatal / Parse / Core / Compile）', $html );
+		$this->assertStringContainsString( 'ddk-error-reporting-constant', $html );
+		$this->assertSame( 15, substr_count( $html, 'class="ddk-error-reporting-constant"' ) );
+		$this->assertStringContainsString( 'E_ERROR（1）', $html );
+		$this->assertStringContainsString( '致命的な実行時エラー（スクリプト実行停止）', $html );
+		$this->assertStringContainsString( 'E_DEPRECATED（8192）', $html );
+		$this->assertStringContainsString( '非推奨機能の警告', $html );
+		$this->assertStringContainsString( 'ddk-error-operator', $html );
+		$this->assertStringContainsString( 'data-operator="&amp;"', $html );
+		$this->assertStringContainsString( 'data-operator="^"', $html );
+		$this->assertStringContainsString( 'XOR', $html );
+		$this->assertStringContainsString( '開き括弧', $html );
+		$state    = PhpIni::get_state();
+		$expected = PhpIni::error_reporting_expression( (int) $state['values']['error_reporting'] );
+		$this->assertStringContainsString( 'value="' . esc_attr( $expected ) . '"', $html );
+		$this->assertStringContainsString( 'ddk-display-errors', $html );
+		$this->assertStringContainsString( 'ddk-display-startup-errors', $html );
+		$this->assertStringContainsString( 'ddk-log-errors', $html );
 
 		$this->assertStringContainsString( '環境情報', $html );
 		$this->assertStringContainsString( PHP_VERSION, $html );
@@ -115,7 +160,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 		global $wpdb;
 		$this->assertStringContainsString( (string) $wpdb->dbname, $html );
 		$this->assertStringContainsString( (string) $wpdb->prefix, $html );
-		foreach ( array( 'memory_limit', 'post_max_size', 'upload_max_filesize', 'max_execution_time', 'max_input_time' ) as $ini_key ) {
+		foreach ( array( 'memory_limit', 'post_max_size', 'upload_max_filesize', 'max_execution_time', 'max_input_time', 'error_reporting', 'display_errors', 'display_startup_errors', 'log_errors' ) as $ini_key ) {
 			$this->assertStringContainsString( $ini_key, $html );
 		}
 		foreach ( array( 'メールトラップを開く', 'デバッグログを開く', 'クエリログを開く', 'バックアップを開く', 'DBダンプを開く' ) as $shortcut ) {
@@ -133,7 +178,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 	 */
 	public function test_settings_page_shows_capture_on_badge() {
 		MailCapture::set_enabled( true );
-		$html = $this->render( array( Admin::class, 'render_settings_page' ) );
+		$html = $this->render( array( SettingsPage::class, 'render_settings_page' ) );
 		$this->assertStringContainsString( 'ON中', $html );
 		$this->assertStringNotContainsString( 'OFF中', $html );
 	}
@@ -142,7 +187,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 	 * Test mails page no longer has capture setting form and disables test mail when OFF.
 	 */
 	public function test_mails_page_has_no_capture_form_and_disables_test_when_off() {
-		$html = $this->render( array( Admin::class, 'render_mails_page' ) );
+		$html = $this->render( array( MailsPage::class, 'render_mails_page' ) );
 
 		$this->assertStringNotContainsString( 'ddk-mail-capture-form', $html );
 		$this->assertStringNotContainsString( 'kaihatsu_room_save_mail_capture', $html );
@@ -167,7 +212,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$mails = MailCapture::get_mails( 10 );
 		$this->assertCount( 1, $mails );
 
-		$html = $this->render( array( Admin::class, 'render_mails_page' ) );
+		$html = $this->render( array( MailsPage::class, 'render_mails_page' ) );
 		$this->assertStringContainsString( '一覧テスト', $html );
 		$this->assertStringContainsString( $mails[0]->id, $html );
 		$this->assertStringContainsString( 'wp-content/kaihatsu-room/email', $html );
@@ -195,7 +240,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 
 		$_GET['page']    = 'kaihatsu-room-mails';
 		$_GET['mail_id'] = $mails[0]->id;
-		$html            = $this->render( array( Admin::class, 'render_mails_page' ) );
+		$html            = $this->render( array( MailsPage::class, 'render_mails_page' ) );
 
 		$this->assertStringContainsString( '詳細ページ', $html );
 		$this->assertStringContainsString( 'HTML プレビュー', $html );
@@ -210,7 +255,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 	 * Test query log page remains manual-refresh only.
 	 */
 	public function test_query_log_page_is_manual_refresh_only() {
-		$html = $this->render( array( Admin::class, 'render_query_log_page' ) );
+		$html = $this->render( array( QueryLogPage::class, 'render_query_log_page' ) );
 
 		$this->assertStringContainsString( 'data-ddk-viewer="query"', $html );
 		$this->assertStringNotContainsString( 'ddk-auto-refresh', $html );
@@ -224,7 +269,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 	 * Test debug log page has auto-refresh, test log, download and clear controls.
 	 */
 	public function test_debug_log_page_contains_expected_controls() {
-		$html = $this->render( array( Admin::class, 'render_debug_log_page' ) );
+		$html = $this->render( array( DebugLogPage::class, 'render_debug_log_page' ) );
 
 		$this->assertStringContainsString( 'data-ddk-viewer="debug"', $html );
 		$this->assertStringContainsString( 'ddk-auto-refresh', $html );
@@ -243,7 +288,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 	public function test_backups_page_contains_expected_forms_and_commands() {
 		update_option( Backup::OPTION_DIRS, array( 'wp-content/uploads' ), false );
 		try {
-			$html = $this->render( array( Admin::class, 'render_backups_page' ) );
+			$html = $this->render( array( BackupsPage::class, 'render_backups_page' ) );
 		} finally {
 			delete_option( Backup::OPTION_DIRS );
 		}
@@ -265,7 +310,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertNotWPError( $created );
 
 		try {
-			$html = $this->render( array( Admin::class, 'render_db_dump_page' ) );
+			$html = $this->render( array( DbPage::class, 'render_db_dump_page' ) );
 		} finally {
 			DbDump::delete_dump( $dump_name );
 		}
@@ -315,7 +360,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertTrue( $saved );
 
 		try {
-			$html = $this->render( array( Admin::class, 'render_db_dump_page' ) );
+			$html = $this->render( array( DbPage::class, 'render_db_dump_page' ) );
 		} finally {
 			delete_option( DbAnonymizer::OPTION_RULES );
 			DbAnonymizer::clear_cache();
@@ -335,7 +380,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 			wp_json_encode( array( 'time' => '2026-12-23 10:00:00', 'username' => 'alice', 'ip' => '192.0.2.10' ) ) . "\n"
 			. wp_json_encode( array( 'time' => '2026-12-23 11:00:00', 'username' => 'bob', 'ip' => '198.51.100.7' ) ) . "\n"
 		);
-		$html = $this->render( array( Admin::class, 'render_test_login_log_page' ) );
+		$html = $this->render( array( LoginLogPage::class, 'render_test_login_log_page' ) );
 
 		$this->assertStringContainsString( 'ログイン', $html );
 		$this->assertStringContainsString( '日時', $html );

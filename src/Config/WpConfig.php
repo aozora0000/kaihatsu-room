@@ -5,7 +5,9 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom;
+namespace KaihatsuRoom\Config;
+
+use KaihatsuRoom\Support\Storage;
 
 use WP_Error;
 

@@ -581,6 +581,324 @@
 		} );
 	}
 
+	function initErrorReportingBuilder() {
+		var root = document.getElementById( 'ddk-error-reporting-builder' );
+		if ( ! root ) {
+			return;
+		}
+		var input = document.getElementById( 'ddk-error-reporting' );
+		var preset = document.getElementById( 'ddk-error-reporting-preset' );
+		var intEl = document.getElementById( 'ddk-error-reporting-int' );
+		var codeEl = document.getElementById( 'ddk-error-reporting-code' );
+		var errorEl = document.getElementById( 'ddk-error-reporting-error' );
+		if ( ! input || ! intEl || ! codeEl || ! errorEl ) {
+			return;
+		}
+		var form = root.closest( 'form' );
+		var submitButtons = form ? Array.prototype.slice.call( form.querySelectorAll( 'button[type="submit"], input[type="submit"]' ) ) : [];
+		var allMask = parseInt( root.getAttribute( 'data-all-mask' ), 10 ) || 32767;
+		var baseMask = parseInt( root.getAttribute( 'data-base-mask' ), 10 ) || 0;
+		var checkboxes = Array.prototype.slice.call( root.querySelectorAll( '.ddk-error-reporting-constant' ) );
+		var constants = { E_ALL: allMask };
+		checkboxes.forEach( function ( checkbox ) {
+			constants[ checkbox.getAttribute( 'data-name' ) ] = parseInt( checkbox.value, 10 );
+		} );
+		var presets = [];
+		if ( preset ) {
+			Array.prototype.slice.call( preset.options ).forEach( function ( option ) {
+				if ( 'custom' !== option.value ) {
+					presets.push( { key: option.value, expression: option.getAttribute( 'data-expression' ) || '' } );
+				}
+			} );
+		}
+
+		function evaluateExpression( expression ) {
+			var tokens = [];
+			var text = String( expression || '' );
+			var i = 0;
+			while ( i < text.length ) {
+				var ch = text.charAt( i );
+				if ( /\s/.test( ch ) ) {
+					i++;
+					continue;
+				}
+				if ( /[0-9]/.test( ch ) ) {
+					var numStart = i;
+					while ( i < text.length && /[0-9]/.test( text.charAt( i ) ) ) {
+						i++;
+					}
+					var numText = text.slice( numStart, i );
+					var num = parseInt( numText, 10 );
+					if ( numText.length > 10 || num > 2147483647 ) {
+						throw new Error( '数値が大きすぎます。' );
+					}
+					tokens.push( { type: 'num', value: num } );
+					continue;
+				}
+				if ( /[A-Za-z_]/.test( ch ) ) {
+					var nameStart = i;
+					while ( i < text.length && /[A-Za-z0-9_]/.test( text.charAt( i ) ) ) {
+						i++;
+					}
+					var name = text.slice( nameStart, i ).toUpperCase();
+					if ( 'ERROR_REPORTING' === name ) {
+						var j = i;
+						while ( j < text.length && /\s/.test( text.charAt( j ) ) ) {
+							j++;
+						}
+						if ( '(' !== text.charAt( j ) ) {
+							throw new Error( 'error_reporting() の書き方が不正です。' );
+						}
+						j++;
+						while ( j < text.length && /\s/.test( text.charAt( j ) ) ) {
+							j++;
+						}
+						if ( ')' !== text.charAt( j ) ) {
+							throw new Error( 'error_reporting() の書き方が不正です。' );
+						}
+						i = j + 1;
+						tokens.push( { type: 'base', value: baseMask } );
+						continue;
+					}
+					tokens.push( { type: 'const', value: name } );
+					continue;
+				}
+				if ( '&|^~()'.indexOf( ch ) !== -1 ) {
+					tokens.push( { type: 'op', value: ch } );
+					i++;
+					continue;
+				}
+				throw new Error( '使用できない文字が含まれています（使える演算子: & | ^ ~ ( )）' );
+			}
+			if ( ! tokens.length ) {
+				throw new Error( '式を入力してください。' );
+			}
+			var index = 0;
+			function parsePrimary() {
+				if ( index >= tokens.length ) {
+					throw new Error( '式が不正です。' );
+				}
+				var token = tokens[ index++ ];
+				if ( 'num' === token.type || 'base' === token.type ) {
+					return token.value;
+				}
+				if ( 'const' === token.type ) {
+					if ( Object.prototype.hasOwnProperty.call( constants, token.value ) ) {
+						return constants[ token.value ];
+					}
+					throw new Error( '未知の定数です: ' + token.value );
+				}
+				if ( 'op' === token.type && '(' === token.value ) {
+					var value = parseOr();
+					if ( index >= tokens.length || tokens[ index ].type !== 'op' || tokens[ index ].value !== ')' ) {
+						throw new Error( '括弧が閉じられていません。' );
+					}
+					index++;
+					return value;
+				}
+				throw new Error( '式が不正です。' );
+			}
+			function parseUnary() {
+				if ( index < tokens.length && tokens[ index ].type === 'op' && tokens[ index ].value === '~' ) {
+					index++;
+					return ~parseUnary();
+				}
+				return parsePrimary();
+			}
+			function parseAnd() {
+				var value = parseUnary();
+				while ( index < tokens.length && tokens[ index ].type === 'op' && tokens[ index ].value === '&' ) {
+					index++;
+					value &= parseUnary();
+				}
+				return value;
+			}
+			function parseXor() {
+				var value = parseAnd();
+				while ( index < tokens.length && tokens[ index ].type === 'op' && tokens[ index ].value === '^' ) {
+					index++;
+					value ^= parseAnd();
+				}
+				return value;
+			}
+			function parseOr() {
+				var value = parseXor();
+				while ( index < tokens.length && tokens[ index ].type === 'op' && tokens[ index ].value === '|' ) {
+					index++;
+					value |= parseXor();
+				}
+				return value;
+			}
+			var result = parseOr();
+			if ( index !== tokens.length ) {
+				throw new Error( '式が不正です。' );
+			}
+			return result & allMask;
+		}
+
+		function availableCheckboxes() {
+			return checkboxes.filter( function ( checkbox ) {
+				return ! checkbox.disabled;
+			} );
+		}
+
+		function expressionFromCheckboxes() {
+			var active = availableCheckboxes();
+			var checked = [];
+			var unchecked = [];
+			active.forEach( function ( checkbox ) {
+				if ( checkbox.checked ) {
+					checked.push( checkbox.getAttribute( 'data-name' ) );
+				} else {
+					unchecked.push( checkbox.getAttribute( 'data-name' ) );
+				}
+			} );
+			if ( ! checked.length ) {
+				return '0';
+			}
+			if ( ! unchecked.length ) {
+				return 'E_ALL';
+			}
+			if ( checked.length > unchecked.length ) {
+				return 'E_ALL & ' + unchecked.map( function ( name ) {
+					return '~' + name;
+				} ).join( ' & ' );
+			}
+			return checked.join( ' | ' );
+		}
+
+		function setInvalidState( message ) {
+			errorEl.textContent = message;
+			input.setAttribute( 'aria-invalid', 'true' );
+			input.setCustomValidity( message );
+			submitButtons.forEach( function ( button ) {
+				button.disabled = true;
+			} );
+		}
+
+		function clearInvalidState() {
+			errorEl.textContent = '';
+			input.setAttribute( 'aria-invalid', 'false' );
+			input.setCustomValidity( '' );
+			submitButtons.forEach( function ( button ) {
+				button.disabled = false;
+			} );
+		}
+
+		function renderFromExpression( expression ) {
+			var mask = evaluateExpression( expression );
+			clearInvalidState();
+			intEl.textContent = String( mask );
+			codeEl.textContent = 'error_reporting(' + ( expression.trim() || '0' ) + ');';
+			checkboxes.forEach( function ( checkbox ) {
+				if ( checkbox.disabled ) {
+					checkbox.checked = false;
+					return;
+				}
+				var bit = parseInt( checkbox.value, 10 );
+				checkbox.checked = ( mask & bit ) === bit;
+			} );
+			if ( preset ) {
+				var matched = 'custom';
+				presets.forEach( function ( item ) {
+					if ( 'custom' !== matched ) {
+						return;
+					}
+					if ( item.expression === expression.trim() ) {
+						matched = item.key;
+						return;
+					}
+					if ( 'exclude_warning' === item.key ) {
+						return;
+					}
+					try {
+						if ( evaluateExpression( item.expression ) === mask ) {
+							matched = item.key;
+						}
+					} catch ( e ) {
+						// Ignore invalid preset expression.
+					}
+				} );
+				preset.value = matched;
+			}
+		}
+
+		function applyInput() {
+			try {
+				renderFromExpression( input.value );
+				return true;
+			} catch ( e ) {
+				setInvalidState( e.message );
+				return false;
+			}
+		}
+
+		input.addEventListener( 'input', function () {
+			applyInput();
+		} );
+
+		if ( preset ) {
+			preset.addEventListener( 'change', function () {
+				var option = preset.options[ preset.selectedIndex ];
+				if ( ! option || 'custom' === option.value ) {
+					return;
+				}
+				input.value = option.getAttribute( 'data-expression' ) || '';
+				applyInput();
+			} );
+		}
+
+		checkboxes.forEach( function ( checkbox ) {
+			checkbox.addEventListener( 'change', function () {
+				if ( checkbox.disabled ) {
+					checkbox.checked = false;
+					return;
+				}
+				input.value = expressionFromCheckboxes();
+				applyInput();
+			} );
+		} );
+
+		Array.prototype.slice.call( root.querySelectorAll( '.ddk-error-operator' ) ).forEach( function ( button ) {
+			button.addEventListener( 'click', function () {
+				var op = button.getAttribute( 'data-operator' );
+				var start = typeof input.selectionStart === 'number' ? input.selectionStart : input.value.length;
+				var end = typeof input.selectionEnd === 'number' ? input.selectionEnd : start;
+				if ( '(' === op ) {
+					input.value = input.value.slice( 0, start ) + '()' + input.value.slice( end );
+					input.focus();
+					input.setSelectionRange( start + 1, start + 1 );
+				} else if ( ')' === op ) {
+					input.value = input.value.slice( 0, start ) + ')' + input.value.slice( end );
+					input.focus();
+					input.setSelectionRange( start + 1, start + 1 );
+				} else {
+					var insert = ' ' + op + ' ';
+					input.value = input.value.slice( 0, start ) + insert + input.value.slice( end );
+					input.focus();
+					input.setSelectionRange( start + insert.length, start + insert.length );
+				}
+				applyInput();
+			} );
+		} );
+
+		if ( form ) {
+			form.addEventListener(
+				'submit',
+				function ( event ) {
+					if ( ! applyInput() ) {
+						event.preventDefault();
+						event.stopImmediatePropagation();
+						input.focus();
+					}
+				},
+				true
+			);
+		}
+
+		applyInput();
+	}
+
 	function initTestLoginGuard() {
 		var enabled = document.getElementById( 'ddk-test-login-enabled' );
 		var password = document.getElementById( 'ddk-test-login-password' );
@@ -632,6 +950,7 @@
 		initSelect2();
 		initDbDump();
 		initDbAnonymizeRules();
+		initErrorReportingBuilder();
 		initBackupExtract();
 		initTestLoginGuard();
 	} );

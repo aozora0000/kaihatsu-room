@@ -7,7 +7,7 @@
 
 namespace KaihatsuRoom\Tests;
 
-use KaihatsuRoom\MailCapture;
+use KaihatsuRoom\Mail\MailCapture;
 use WP_UnitTestCase;
 
 class MailCaptureTest extends WP_UnitTestCase {
