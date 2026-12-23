@@ -1,7 +1,6 @@
 .ddk-lead {
 	color: #50575e;
 	font-size: 14px;
-	max-width: 900px;
 }
 
 .ddk-card {
@@ -48,6 +47,7 @@
 	padding: 8px 12px 8px 0;
 	text-align: left;
 	vertical-align: top;
+	white-space: nowrap;
 	width: 130px;
 }
 
@@ -608,6 +608,7 @@
 
 .ddk-table td {
 	vertical-align: middle;
+	white-space: nowrap;
 }
 
 .ddk-col-id {
@@ -691,12 +692,10 @@
 	font-family: Consolas, Monaco, monospace;
 	font-size: 13px;
 	line-height: 1.6;
-	max-width: 900px;
 	width: 100%;
 }
 
 .ddk-select2 {
-	max-width: 960px;
 	position: relative;
 }
 
@@ -734,7 +733,6 @@
 	color: #1d2327;
 	display: inline-flex;
 	gap: 4px;
-	max-width: 100%;
 	padding: 2px 4px 2px 8px;
 }
 

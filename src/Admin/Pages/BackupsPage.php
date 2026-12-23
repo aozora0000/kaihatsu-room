@@ -298,7 +298,7 @@ class BackupsPage extends Admin {
 		?>
 		<div class="wrap ddk-wrap">
 			<h1>バックアップ</h1>
-			<p class="ddk-lead">wp-content 以下の指定したディレクトリ（複数可）をディレクトリごとに個別の ZIP に保存し、ダウンロード・解凍できます。ZIP の作成と解凍はコマンド（PHP CLI ワーカー）経由で実行されます。解凍先の初期値はバックアップ元のディレクトリです。</p>
+			<p class="ddk-lead">wp-content 以下の指定したディレクトリ（複数可）をディレクトリごとに個別の ZIP に保存し、ダウンロード・解凍できます。<br>ZIP の作成と解凍はコマンド（PHP CLI ワーカー）経由で実行されます。<br>解凍先の初期値はバックアップ元のディレクトリです。</p>
 
 			<div class="ddk-card">
 				<h2>バックアップ対象ディレクトリ（wp-content 以下）</h2>

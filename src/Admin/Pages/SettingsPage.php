@@ -415,7 +415,7 @@ class SettingsPage extends Admin {
 		?>
 		<div class="wrap ddk-wrap">
 			<h1>開発室 (kaihatsu-room) 設定</h1>
-			<p class="ddk-lead">wp-config.php のデバッグ設定を ON / OFF します。保存した内容は次のリクエストから反映されます。</p>
+			<p class="ddk-lead">wp-config.php のデバッグ設定を ON / OFF します。<br>保存した内容は次のリクエストから反映されます。</p>
 
 			<div class="ddk-card ddk-info-card">
 				<table class="ddk-info-list">
@@ -461,25 +461,25 @@ class SettingsPage extends Admin {
 							<th scope="row">クエリログ</th>
 							<td><code><?php echo esc_html( Storage::get_query_log_path() ); ?></code></td>
 						</tr>
-						<tr>
-							<th scope="row">バージョン</th>
-							<td>
-								<code>v<?php echo esc_html( defined( 'KAIHATSU_ROOM_VERSION' ) ? KAIHATSU_ROOM_VERSION : '' ); ?></code>
-								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form">
-									<input type="hidden" name="action" value="kaihatsu_room_check_version">
-									<?php wp_nonce_field( 'kaihatsu_room_check_version', 'kaihatsu_room_version_check_nonce' ); ?>
-									<button type="submit" class="button">バージョンをチェック</button>
-								</form>
-								<span class="ddk-muted">GitHub Releases の releases.json と互換性を確認します。</span>
-							</td>
-						</tr>
 					</tbody>
 				</table>
+			</div>
+
+			<div class="ddk-card ddk-version-card">
+				<h2>バージョン</h2>
+				<p>現在のバージョン: <code>v<?php echo esc_html( defined( 'KAIHATSU_ROOM_VERSION' ) ? KAIHATSU_ROOM_VERSION : '' ); ?></code></p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form">
+					<input type="hidden" name="action" value="kaihatsu_room_check_version">
+					<?php wp_nonce_field( 'kaihatsu_room_check_version', 'kaihatsu_room_version_check_nonce' ); ?>
+					<button type="submit" class="button">バージョンをチェック</button>
+				</form>
+				<p class="description">GitHub Releases の releases.json と互換性を確認します。</p>
 			</div>
 
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-card">
 				<input type="hidden" name="action" value="kaihatsu_room_save_settings">
 				<?php wp_nonce_field( 'kaihatsu_room_save_settings', 'kaihatsu_room_settings_nonce' ); ?>
+				<h2>WordPress設定ファイル</h2>
 
 				<table class="form-table ddk-settings-table" role="presentation">
 					<tbody>
@@ -526,7 +526,7 @@ class SettingsPage extends Admin {
 			<span id="ddk-test-login-settings"></span>
 			<div class="ddk-card">
 				<h2>テスト用パスワードログイン</h2>
-				<p class="ddk-lead"><code>authenticate</code> フィルター（優先度 30）で、選択したユーザーだけが設定したテスト用パスワードでログインできるようにします。通常のパスワードでのログインも引き続き利用できます。デフォルトは OFF で、<code>WP_DEBUG</code> が有効かつ動作設定が ON のときだけフィルターが動作します。動作中は管理画面の左メニューが赤色になり、右上のユーザー名横に「簡易ログインモード中」と表示されます。</p>
+				<p class="ddk-lead"><code>authenticate</code> フィルター（優先度 30）で、選択したユーザーだけが設定したテスト用パスワードでログインできるようにします。<br>通常のパスワードでのログインも引き続き利用できます。<br>デフォルトは OFF で、<code>WP_DEBUG</code> が有効かつ動作設定が ON のときだけフィルターが動作します。<br>動作中は管理画面の左メニューが赤色になり、右上のユーザー名横に「簡易ログインモード中」と表示されます。</p>
 				<?php if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) : ?>
 					<div class="notice notice-warning inline"><p><code>WP_DEBUG</code> が無効のため、動作設定を ON にしてもログインフィルターは動作しません。</p></div>
 				<?php endif; ?>
@@ -607,7 +607,7 @@ class SettingsPage extends Admin {
 			<span id="ddk-php-ini-settings"></span>
 			<div class="ddk-card">
 				<h2>PHP 実行設定（.htaccess / .user.ini）</h2>
-				<p class="ddk-lead">現在の PHP SAPI（<code><?php echo esc_html( $php_ini_state['sapi'] ); ?></code>）を判定し、<code>php_value</code> が使える Apache mod_php ではルート <code>.htaccess</code>、それ以外（PHP-FPM・CGI など）ではルート <code>.user.ini</code> へ自動的に書き分けます。もう一方のファイルにある当プラグイン管理ブロックは自動的に削除します。既存の WordPress リライト設定などは保持します。</p>
+				<p class="ddk-lead">現在の PHP SAPI（<code><?php echo esc_html( $php_ini_state['sapi'] ); ?></code>）を判定し、<code>php_value</code> が使える Apache mod_php ではルート <code>.htaccess</code>、それ以外（PHP-FPM・CGI など）ではルート <code>.user.ini</code> へ自動的に書き分けます。<br>もう一方のファイルにある当プラグイン管理ブロックは自動的に削除します。<br>既存の WordPress リライト設定などは保持します。</p>
 				<p class="description">書き込み先: <code><?php echo esc_html( $php_ini_state['path'] ); ?></code>（<?php echo esc_html( $php_ini_target ); ?>）</p>
 				<?php if ( ! $php_ini_state['writable'] ) : ?>
 					<div class="notice notice-warning inline"><p><code><?php echo esc_html( $php_ini_state['path'] ); ?></code> に書き込み権限がありません。</p></div>
@@ -731,7 +731,7 @@ class SettingsPage extends Admin {
 
 			<div class="ddk-card">
 				<h2>クリーン</h2>
-				<p class="ddk-lead">設定ファイルの復旧と <code>wp-content/kaihatsu-room</code> データディレクトリのクリーンを行います。<code>wp-config.php</code> は初回保存時のバックアップがあれば復元してバックアップファイルを削除し、バックアップが無い場合はプラグインの管理ブロックを削除します。<code>.htaccess</code> / <code>.user.ini</code> は当プラグインの管理ブロックのみを削除します（WordPress のリライト設定など他の記述は保持）。データディレクトリのクリーンは保護ファイル（<code>.htaccess</code> / <code>index.php</code>）を残し、ログ・メールトラップ・設定バックアップ・バックアップ・DBダンプを削除します。</p>
+				<p class="ddk-lead">設定ファイルの復旧と <code>wp-content/kaihatsu-room</code> データディレクトリのクリーンを行います。<br><code>wp-config.php</code> は初回保存時のバックアップがあれば復元してバックアップファイルを削除し、バックアップが無い場合はプラグインの管理ブロックを削除します。<br><code>.htaccess</code> / <code>.user.ini</code> は当プラグインの管理ブロックのみを削除します（WordPress のリライト設定など他の記述は保持）。<br>データディレクトリのクリーンは保護ファイル（<code>.htaccess</code> / <code>index.php</code>）を残し、ログ・メールトラップ・設定バックアップ・バックアップ・DBダンプを削除します。</p>
 				<div class="ddk-revert-actions">
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return window.confirm('wp-config.php を復旧しますか？');">
 						<input type="hidden" name="action" value="kaihatsu_room_restore_wp_config">

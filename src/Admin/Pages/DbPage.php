@@ -381,7 +381,7 @@ class DbPage extends Admin {
 		?>
 		<div class="wrap ddk-wrap">
 			<h1>DBダンプ・リストア</h1>
-			<p class="ddk-lead">データベースのテーブルを SQL ダンプ（<code>CREATE TABLE</code> / <code>INSERT</code>）として生成し、<code>wp-content/kaihatsu-room/dbdump</code> に ZIP で保存します。保存済みダンプごとにダウンロード・リストアでき、アップロードした SQL / ZIP からのリストアもできます。ダンプ・リストア時に個人情報やメールアドレスを無害化でき、リストア時はテーブル削除前に現在のDBバックアップを自動作成します。</p>
+			<p class="ddk-lead">データベースのテーブルを SQL ダンプ（<code>CREATE TABLE</code> / <code>INSERT</code>）として生成し、<code>wp-content/kaihatsu-room/dbdump</code> に ZIP で保存します。<br>保存済みダンプごとにダウンロード・リストアでき、アップロードした SQL / ZIP からのリストアもできます。<br>ダンプ・リストア時に個人情報やメールアドレスを無害化でき、リストア時はテーブル削除前に現在のDBバックアップを自動作成します。</p>
 
 			<?php if ( ! $supported ) : ?>
 				<div class="notice notice-error"><p>この環境では DB ダンプ・リストアに必要な mysqli 機能を利用できません。</p></div>

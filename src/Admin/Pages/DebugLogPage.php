@@ -161,7 +161,7 @@ class DebugLogPage extends Admin {
 		?>
 		<div class="wrap ddk-wrap">
 			<h1>デバッグログ</h1>
-			<p class="ddk-lead">WP_DEBUG_LOG の内容を新しい順に表示します。自動更新を有効にすると一定間隔で最新状態を取得します。</p>
+			<p class="ddk-lead">WP_DEBUG_LOG の内容を新しい順に表示します。<br>自動更新を有効にすると一定間隔で最新状態を取得します。</p>
 
 			<?php if ( ! $enabled ) : ?>
 				<div class="notice notice-warning">

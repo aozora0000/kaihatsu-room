@@ -114,7 +114,7 @@ class QueryLogPage extends Admin {
 		?>
 		<div class="wrap ddk-wrap">
 			<h1>クエリログ</h1>
-			<p class="ddk-lead">SAVEQUERIES で記録された DB クエリを新しい順に表示します。各ページの表示時に <code>$wpdb->queries</code> の内容をログファイルへ追記しています。</p>
+			<p class="ddk-lead">SAVEQUERIES で記録された DB クエリを新しい順に表示します。<br>各ページの表示時に <code>$wpdb->queries</code> の内容をログファイルへ追記しています。</p>
 
 			<?php if ( ! $enabled ) : ?>
 				<div class="notice notice-warning">

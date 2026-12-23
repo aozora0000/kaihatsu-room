@@ -62,7 +62,7 @@ class LoginLogPage extends Admin {
 		?>
 		<div class="wrap ddk-wrap">
 			<h1>ログイン <span class="ddk-count"><?php echo esc_html( number_format_i18n( count( $rows ) ) ); ?> 件</span></h1>
-			<p class="ddk-lead">テスト用パスワードログイン（簡易ログインモード）でログインしたアクセス履歴です。新しい順に表示します。</p>
+			<p class="ddk-lead">テスト用パスワードログイン（簡易ログインモード）でログインしたアクセス履歴です。<br>新しい順に表示します。</p>
 
 			<div class="ddk-card ddk-table-card">
 				<table class="widefat striped ddk-table">
