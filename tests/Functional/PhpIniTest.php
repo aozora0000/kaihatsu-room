@@ -81,7 +81,6 @@ class PhpIniTest extends WP_UnitTestCase {
 			'upload_max_filesize'    => '64M',
 			'max_execution_time'     => '300',
 			'max_input_time'         => '300',
-			'display_errors'         => 'Off',
 			'display_startup_errors' => 'Off',
 			'log_errors'             => 'On',
 		);
@@ -123,7 +122,6 @@ class PhpIniTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'php_value upload_max_filesize 64M', $content );
 		$this->assertStringContainsString( 'php_value max_execution_time 300', $content );
 		$this->assertStringContainsString( 'php_value max_input_time 300', $content );
-		$this->assertStringContainsString( 'php_value display_errors Off', $content );
 		$this->assertStringContainsString( 'php_value display_startup_errors Off', $content );
 		$this->assertStringContainsString( 'php_value log_errors On', $content );
 
@@ -133,7 +131,6 @@ class PhpIniTest extends WP_UnitTestCase {
 		$this->assertSame( '64M', $state['values']['post_max_size'] );
 		$this->assertSame( '300', $state['values']['max_execution_time'] );
 		$this->assertSame( '300', $state['values']['max_input_time'] );
-		$this->assertSame( 'Off', $state['values']['display_errors'] );
 		$this->assertSame( 'Off', $state['values']['display_startup_errors'] );
 		$this->assertSame( 'On', $state['values']['log_errors'] );
 
@@ -212,7 +209,6 @@ class PhpIniTest extends WP_UnitTestCase {
 			array( 'max_execution_time', '-1', 'php_ini_invalid_seconds' ),
 			array( 'max_input_time', '1.5', 'php_ini_invalid_seconds' ),
 			array( 'memory_limit', "256M\nphp_value engine off", 'php_ini_invalid_size' ),
-			array( 'display_errors', 'maybe', 'php_ini_invalid_bool' ),
 			array( 'log_errors', '2', 'php_ini_invalid_bool' ),
 		);
 
@@ -285,18 +281,15 @@ class PhpIniTest extends WP_UnitTestCase {
 	public function test_error_display_directives_are_written_and_normalized() {
 		add_filter( 'kaihatsu_room_php_ini_use_htaccess', '__return_true' );
 		$values                          = $this->valid_values();
-		$values['display_errors']        = '0';
 		$values['display_startup_errors'] = 'false';
 		$values['log_errors']            = '1';
 
 		$this->assertTrue( PhpIni::update( $values ) );
 		$content = file_get_contents( $this->htaccess_path );
-		$this->assertStringContainsString( 'php_value display_errors Off', $content );
 		$this->assertStringContainsString( 'php_value display_startup_errors Off', $content );
 		$this->assertStringContainsString( 'php_value log_errors On', $content );
 
 		$state = PhpIni::get_state();
-		$this->assertSame( 'Off', $state['values']['display_errors'] );
 		$this->assertSame( 'Off', $state['values']['display_startup_errors'] );
 		$this->assertSame( 'On', $state['values']['log_errors'] );
 	}
@@ -373,7 +366,6 @@ class PhpIniTest extends WP_UnitTestCase {
 			'upload_max_filesize'    => ' 32m ',
 			'max_execution_time'     => ' 60 ',
 			'max_input_time'         => ' -1 ',
-			'display_errors'         => ' 0 ',
 			'display_startup_errors' => ' false ',
 			'log_errors'             => ' 1 ',
 		);
@@ -384,7 +376,6 @@ class PhpIniTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'php_value upload_max_filesize 32M', $content );
 		$this->assertStringContainsString( 'php_value max_execution_time 60', $content );
 		$this->assertStringContainsString( 'php_value max_input_time -1', $content );
-		$this->assertStringContainsString( 'php_value display_errors Off', $content );
 		$this->assertStringContainsString( 'php_value display_startup_errors Off', $content );
 		$this->assertStringContainsString( 'php_value log_errors On', $content );
 	}

@@ -104,22 +104,24 @@ class WpConfigTest extends WP_UnitTestCase {
 		$values = array(
 			'WP_DEBUG'         => true,
 			'WP_DEBUG_DISPLAY' => false,
-			'display_errors'   => true,
 			'WP_DEBUG_LOG'     => true,
 			'SAVEQUERIES'      => true,
+			'enable_wp_debug_mode_checks' => true,
 		);
 		$this->assertTrue( WpConfig::update( $values ) );
 
 		$content = file_get_contents( $path );
 		$this->assertStringContainsString( "// define( 'WP_DEBUG', false );", $content );
 		$this->assertMatchesRegularExpression( "/define\\(\\s*'WP_DEBUG',\\s*true\\s*\\);/", $content );
-		$this->assertStringContainsString( "ini_set( 'display_errors', '1' );", $content );
+		$this->assertStringNotContainsString( "ini_set( 'display_errors'", $content );
 		$this->assertStringContainsString( "define( 'WP_DEBUG_LOG', __DIR__ . '/wp-content/kaihatsu-room/debug.log' );", $content );
 		$this->assertStringContainsString( WpConfig::MARKER_BEGIN, $content );
 		$this->assertStringContainsString( "define( 'WP_DEBUG_DISPLAY', false );", $content );
 		$this->assertStringContainsString( "define( 'SAVEQUERIES', true );", $content );
 		$this->assertStringNotContainsString( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS', $content );
-		$this->assertStringNotContainsString( 'enable_wp_debug_mode_checks', $content );
+		$this->assertStringContainsString( '/* BEGIN kaihatsu-room enable_wp_debug_mode_checks */', $content );
+		$this->assertStringContainsString( "\$GLOBALS['wp_filter']['enable_wp_debug_mode_checks'][10][] = array(", $content );
+		$this->assertSame( 1, substr_count( $content, 'return true;' ) );
 		$this->assertFileExists( $backup );
 		$this->assertSame( $original, file_get_contents( $backup ) );
 
@@ -184,7 +186,6 @@ class WpConfigTest extends WP_UnitTestCase {
 		$values = array(
 			'WP_DEBUG'         => true,
 			'WP_DEBUG_DISPLAY' => false,
-			'display_errors'   => false,
 			'WP_DEBUG_LOG'     => true,
 			'SAVEQUERIES'      => false,
 		);
@@ -221,8 +222,7 @@ class WpConfigTest extends WP_UnitTestCase {
 			array(
 				'WP_DEBUG'         => true,
 				'WP_DEBUG_DISPLAY' => false,
-				'display_errors'   => false,
-				'WP_DEBUG_LOG'     => false,
+					'WP_DEBUG_LOG'     => false,
 				'SAVEQUERIES'      => false,
 			)
 		);

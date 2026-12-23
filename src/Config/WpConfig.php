@@ -60,20 +60,26 @@ class WpConfig {
 		return array(
 			'WP_DEBUG'         => defined( 'WP_DEBUG' ) ? (bool) WP_DEBUG : false,
 			'WP_DEBUG_DISPLAY' => defined( 'WP_DEBUG_DISPLAY' ) ? (bool) WP_DEBUG_DISPLAY : true,
-			'display_errors'   => self::is_display_errors_enabled(),
 			'WP_DEBUG_LOG'     => defined( 'WP_DEBUG_LOG' ) ? (bool) WP_DEBUG_LOG : false,
 			'SAVEQUERIES'      => defined( 'SAVEQUERIES' ) ? (bool) SAVEQUERIES : false,
+			'enable_wp_debug_mode_checks' => self::get_enable_wp_debug_mode_checks_state(),
 		);
 	}
 
 	/**
-	 * Whether PHP's display_errors ini setting is enabled.
+	 * Read the wp_debug_mode ON/OFF setting from wp-config.php.
 	 *
-	 * @return bool
+	 * @return bool True when wp_debug_mode() runs normally.
 	 */
-	private static function is_display_errors_enabled() {
-		$value = strtolower( trim( (string) ini_get( 'display_errors' ) ) );
-		return in_array( $value, array( '1', 'on', 'yes', 'true', 'stderr' ), true );
+	private static function get_enable_wp_debug_mode_checks_state() {
+		$path = self::get_path();
+		if ( '' !== $path ) {
+			$content = @file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents,WordPress.PHP.NoSilencedErrors.Discouraged
+			if ( is_string( $content ) && preg_match( '/\/\* BEGIN kaihatsu-room enable_wp_debug_mode_checks \*\/.*?return\s+(true|false)\s*;.*?\/\* END kaihatsu-room enable_wp_debug_mode_checks \*\//s', $content, $match ) ) {
+				return 'true' === strtolower( $match[1] );
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -100,7 +106,7 @@ class WpConfig {
 		}
 
 		$normalized = array();
-		foreach ( array_merge( self::CONSTANTS, array( 'display_errors' ) ) as $key ) {
+		foreach ( array_merge( self::CONSTANTS, array( 'enable_wp_debug_mode_checks' ) ) as $key ) {
 			$normalized[ $key ] = ! empty( $values[ $key ] );
 		}
 
@@ -263,7 +269,7 @@ class WpConfig {
 	 * @return string
 	 */
 	private static function apply_values( $content, $values ) {
-		$found        = array_fill_keys( array_merge( self::CONSTANTS, array( 'display_errors' ) ), false );
+		$found        = array_fill_keys( self::CONSTANTS, false );
 		$replacements = array();
 
 		// Handle define( 'CONSTANT', value ); statements.
@@ -289,24 +295,6 @@ class WpConfig {
 			);
 		}
 
-		// Handle ini_set( 'display_errors', '1' ); statements.
-		foreach ( self::scan_calls( $content, 'ini_set' ) as $call ) {
-			if ( count( $call['args'] ) < 2 || empty( $call['args'][0] ) || empty( $call['args'][1] ) ) {
-				continue;
-			}
-			$name = self::decode_string_literal( $call['args'][0]['text'] );
-			if ( 'display_errors' !== $name ) {
-				continue;
-			}
-			$found['display_errors'] = true;
-
-			$replacements[] = array(
-				'start' => $call['args'][1]['start'],
-				'end'   => $call['args'][1]['end'],
-				'text'  => $values['display_errors'] ? "'1'" : "'0'",
-			);
-		}
-
 		// Apply replacements from the end so offsets remain valid.
 		usort(
 			$replacements,
@@ -320,6 +308,7 @@ class WpConfig {
 				. substr( $content, $replacement['end'] );
 		}
 
+		$content = self::remove_legacy_display_errors( $content );
 		$content = self::remove_legacy_debug_mode_checks( $content );
 
 		// Add missing settings in a managed block.
@@ -329,6 +318,7 @@ class WpConfig {
 				$missing[] = self::format_line( $key, $values[ $key ] );
 			}
 		}
+		$missing = array_merge( $missing, self::debug_mode_checks_filter_code( ! empty( $values['enable_wp_debug_mode_checks'] ) ) );
 
 		if ( ! empty( $missing ) ) {
 			$content = self::insert_block_lines( $content, $missing );
@@ -343,7 +333,42 @@ class WpConfig {
 	 * @return string[]
 	 */
 	private static function get_order() {
-		return array( 'WP_DEBUG', 'WP_DEBUG_DISPLAY', 'display_errors', 'WP_DEBUG_LOG', 'SAVEQUERIES' );
+		return array( 'WP_DEBUG', 'WP_DEBUG_DISPLAY', 'WP_DEBUG_LOG', 'SAVEQUERIES' );
+	}
+
+	/**
+	 * Code lines controlling wp_debug_mode() before WordPress loads.
+	 *
+	 * @param bool $enabled Whether wp_debug_mode() runs normally.
+	 * @return string[]
+	 */
+	private static function debug_mode_checks_filter_code( $enabled ) {
+		$return = $enabled ? 'return true;' : 'return false; // 標準の wp_debug_mode() の上書きをスキップ';
+		return array(
+			'/* BEGIN kaihatsu-room enable_wp_debug_mode_checks */',
+			"\t\$GLOBALS['wp_filter']['enable_wp_debug_mode_checks'][10][] = array(",
+			"\t\t'accepted_args' => 0,",
+			"\t\t'function'      => function () {",
+			"\t\t\t" . $return,
+			"\t\t},",
+			"\t);",
+			'/* END kaihatsu-room enable_wp_debug_mode_checks */',
+		);
+	}
+
+	/**
+	 * Remove legacy display_errors ini_set statements managed in older versions.
+	 *
+	 * @param string $content wp-config.php content.
+	 * @return string
+	 */
+	private static function remove_legacy_display_errors( $content ) {
+		$cleaned = preg_replace(
+			"/^[ \t]*ini_set\(\s*['\"]display_errors['\"]\s*,[^;]*\);[ \t]*\r?\n?/mi",
+			'',
+			$content
+		);
+		return is_string( $cleaned ) ? $cleaned : $content;
 	}
 
 	/**
@@ -379,9 +404,6 @@ class WpConfig {
 	 * @return string
 	 */
 	private static function format_line( $key, $value ) {
-		if ( 'display_errors' === $key ) {
-			return "ini_set( 'display_errors', '" . ( $value ? '1' : '0' ) . "' );";
-		}
 		if ( 'WP_DEBUG_LOG' === $key && $value ) {
 			return "define( 'WP_DEBUG_LOG', " . self::debug_log_expression() . ' );';
 		}

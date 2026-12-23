@@ -48,9 +48,6 @@ class PhpIni {
 			'type'           => 'seconds',
 			'allow_negative' => true,
 		),
-		'display_errors'      => array(
-			'type' => 'bool',
-		),
 		'display_startup_errors' => array(
 			'type' => 'bool',
 		),

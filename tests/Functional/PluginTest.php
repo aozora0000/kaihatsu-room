@@ -78,7 +78,7 @@ class PluginTest extends WP_UnitTestCase {
 	public function test_wp_config_reader_returns_state_keys() {
 		$this->assertFileExists( WpConfig::get_path() );
 		$state = WpConfig::get_state();
-		foreach ( array( 'WP_DEBUG', 'WP_DEBUG_DISPLAY', 'display_errors', 'WP_DEBUG_LOG', 'SAVEQUERIES' ) as $key ) {
+		foreach ( array( 'WP_DEBUG', 'WP_DEBUG_DISPLAY', 'WP_DEBUG_LOG', 'SAVEQUERIES', 'enable_wp_debug_mode_checks' ) as $key ) {
 			$this->assertArrayHasKey( $key, $state );
 			$this->assertIsBool( $state[ $key ] );
 		}

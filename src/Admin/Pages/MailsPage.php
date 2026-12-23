@@ -160,7 +160,7 @@ class MailsPage extends Admin {
 		}
 
 		$mail_list       = MailCapture::get_mail_list( 100 );
-		$mails           = array_reverse( $mail_list['mails'] );
+		$mails           = $mail_list['mails'];
 		$count           = $mail_list['count'];
 		$capture_enabled = MailCapture::is_enabled();
 

@@ -33,13 +33,14 @@ class ErrorReportingPage extends Admin {
 		check_admin_referer( 'kaihatsu_room_save_error_reporting', 'kaihatsu_room_error_reporting_nonce' );
 
 		$expression = isset( $_POST['error_reporting'] ) ? sanitize_text_field( wp_unslash( $_POST['error_reporting'] ) ) : '';
-		$result     = ErrorReporting::evaluate_error_reporting_expression( $expression );
+		$result         = ErrorReporting::evaluate_error_reporting_expression( $expression );
+		$display_errors = ! empty( $_POST['display_errors'] );
 		if ( is_wp_error( $result ) ) {
 			self::store_error( $result->get_error_message() );
 			self::redirect( self::SLUG, array( 'ddk_error' => 1 ) );
 		}
 
-		$saved = ErrorReporting::save_mask( (int) $result );
+		$saved = ErrorReporting::save_mask( (int) $result, $display_errors );
 		if ( is_wp_error( $saved ) ) {
 			self::store_error( $saved->get_error_message() );
 			self::redirect( self::SLUG, array( 'ddk_error' => 1 ) );
@@ -62,7 +63,8 @@ class ErrorReportingPage extends Admin {
 		$presets    = ErrorReporting::error_reporting_presets();
 		$all        = ErrorReporting::all_errors_mask();
 		$base       = (int) ini_get( 'error_reporting' );
-		$mask       = ErrorReporting::get_current_mask();
+		$mask           = ErrorReporting::get_current_mask();
+		$display_errors = ErrorReporting::get_display_errors();
 		$expression = ErrorReporting::error_reporting_expression( $mask );
 		$preset_key = 'custom';
 		foreach ( $presets as $key => $preset_data ) {
@@ -94,6 +96,7 @@ class ErrorReportingPage extends Admin {
 			<div class="ddk-card ddk-error-reporting-summary">
 				<h2>error_reporting の設定内容</h2>
 				<p class="ddk-error-reporting-current"><strong>現在の設定: <code><?php echo esc_html( (string) ( $mask & $all ) ); ?></code>（<code><?php echo esc_html( 'error_reporting(' . $expression . ');' ); ?></code>）</strong></p>
+				<p class="ddk-error-reporting-current"><strong>display_errors: <code><?php echo esc_html( $display_errors ? 'ON' : 'OFF' ); ?></code>（<code><?php echo esc_html( "ini_set( 'display_errors', '" . ( $display_errors ? '1' : '0' ) . "' );" ); ?></code>）</strong></p>
 				<p class="description"><code>error_reporting</code> は PHP が報告するエラーの種類を整数のビットマスクで指定する設定です。<br>各エラー定数はそれぞれ 1 つのビットを持ち、<code>|</code> で追加、<code>&amp; ~</code> で除外、<code>^</code> で反転、<code>( )</code> で優先順位を指定できます。</p>
 				<h2>エラー定数の説明</h2>
 				<?php
@@ -172,6 +175,17 @@ class ErrorReportingPage extends Admin {
 						<?php endforeach; ?>
 					</div>
 				</div>
+				<h2>display_errors</h2>
+				<div class="ddk-error-reporting-row">
+					<label for="ddk-error-display-errors">エラーを画面に表示</label>
+					<label class="ddk-switch">
+						<input type="checkbox" id="ddk-error-display-errors" name="display_errors" value="1" <?php checked( $display_errors ); ?>>
+						<span class="ddk-switch__track" aria-hidden="true"></span>
+						<span class="ddk-switch__state"><?php echo $display_errors ? 'ON' : 'OFF'; ?></span>
+					</label>
+				</div>
+				<p class="description">ON にすると PHP のエラーを画面に表示します。OFF の場合は <code>ini_set( 'display_errors', '0' );</code> を mu-plugin に書き込みます。</p>
+				<code class="ddk-setting-code"><?php echo esc_html( "ini_set( 'display_errors', '" . ( $display_errors ? '1' : '0' ) . "' );" ); ?></code>
 				<p class="submit ddk-submit">
 					<button type="submit" class="button">エラー報告設定を保存</button>
 				</p>

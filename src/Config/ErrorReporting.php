@@ -55,6 +55,23 @@ class ErrorReporting {
 	}
 
 	/**
+	 * Get the saved display_errors setting from the mu-plugin file.
+	 *
+	 * @return bool
+	 */
+	public static function get_display_errors() {
+		$path = self::get_mu_plugin_path();
+		if ( is_file( $path ) && is_readable( $path ) ) {
+			$content = @file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents,WordPress.PHP.NoSilencedErrors.Discouraged
+			if ( is_string( $content ) && preg_match( '/ini_set\(\s*[\'"]display_errors[\'"]\s*,\s*[\'"]([^\'"]*)[\'"]\s*\)\s*;/i', $content, $match ) ) {
+				return in_array( strtolower( trim( $match[1] ) ), array( '1', 'on', 'yes', 'true', 'stderr' ), true );
+			}
+		}
+		$runtime = strtolower( trim( (string) ini_get( 'display_errors' ) ) );
+		return in_array( $runtime, array( '1', 'on', 'yes', 'true', 'stderr' ), true );
+	}
+
+	/**
 	 * Current mask to display in the builder: saved file or runtime value.
 	 *
 	 * @return int
@@ -85,17 +102,22 @@ class ErrorReporting {
 	/**
 	 * Save an evaluated error_reporting bitmask to the mu-plugin file.
 	 *
-	 * @param int $mask Bitmask.
+	 * @param int       $mask           Bitmask.
+	 * @param bool|null $display_errors Display errors flag. Null preserves the current setting.
 	 * @return true|WP_Error
 	 */
-	public static function save_mask( $mask ) {
-		$mask  = (int) $mask & self::all_errors_mask();
+	public static function save_mask( $mask, $display_errors = null ) {
+		$mask           = (int) $mask & self::all_errors_mask();
+		$display_errors = null === $display_errors ? self::get_display_errors() : (bool) $display_errors;
 		$path  = self::get_mu_plugin_path();
 		$dir   = dirname( $path );
 		if ( ! is_dir( $dir ) && ! wp_mkdir_p( $dir ) ) {
 			return new WP_Error( 'error_reporting_mu_plugin_dir', 'mu-plugins ディレクトリを作成できませんでした。' );
 		}
-		$block = self::MARKER_BEGIN . "\n" . 'error_reporting( ' . $mask . ' );' . "\n" . self::MARKER_END;
+		$block = self::MARKER_BEGIN . "\n"
+			. 'error_reporting( ' . $mask . ' );' . "\n"
+			. "ini_set( 'display_errors', '" . ( $display_errors ? '1' : '0' ) . "' );\n"
+			. self::MARKER_END;
 
 		if ( is_file( $path ) ) {
 			$content = @file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents,WordPress.PHP.NoSilencedErrors.Discouraged

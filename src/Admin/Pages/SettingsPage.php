@@ -37,9 +37,9 @@ class SettingsPage extends Admin {
 		$values = array(
 			'WP_DEBUG'         => ! empty( $_POST['wp_debug'] ),
 			'WP_DEBUG_DISPLAY' => ! empty( $_POST['wp_debug_display'] ),
-			'display_errors'   => ! empty( $_POST['display_errors'] ),
 			'WP_DEBUG_LOG'     => ! empty( $_POST['wp_debug_log'] ),
 			'SAVEQUERIES'      => ! empty( $_POST['savequeries'] ),
+			'enable_wp_debug_mode_checks' => empty( $_POST['kaihatsu_room_wp_debug_mode_stop'] ),
 		);
 
 		$result = WpConfig::update( $values );
@@ -304,15 +304,6 @@ class SettingsPage extends Admin {
 				'placeholder' => '300',
 				'desc'        => '入力データの処理に使える最大時間（秒）です。<code>-1</code> で無制限、<code>300</code> のように 0 以上の整数で指定します。',
 			),
-			'display_errors'         => array(
-				'type'    => 'select',
-				'label'   => 'エラーを画面に表示',
-				'options' => array(
-					'On'  => 'On',
-					'Off' => 'Off',
-				),
-				'desc'    => 'PHP のエラーを画面に表示するか設定します。<code>wp-config.php</code> の「PHP display_errors」が設定されている場合は、wp-config.php 読み込み時の ini_set が優先されます。',
-			),
 			'display_startup_errors' => array(
 				'type'    => 'select',
 				'label'   => '起動時エラー表示',
@@ -351,14 +342,6 @@ class SettingsPage extends Admin {
 				'desc'  => 'WP_DEBUG が有効なときに、エラーを画面へ表示します。未設定時の WordPress デフォルトは有効です。',
 			),
 			array(
-				'key'   => 'display_errors',
-				'name'  => 'display_errors',
-				'value' => $state['display_errors'],
-				'code'  => "ini_set( 'display_errors', '" . ( $state['display_errors'] ? '1' : '0' ) . "' );",
-				'label' => 'PHP display_errors',
-				'desc'  => 'wp-config.php 内の ini_set() で PHP のエラー表示を切り替えます。WP_DEBUG_DISPLAY の設定にも影響されます。',
-			),
-			array(
 				'key'   => 'wp_debug_log',
 				'name'  => 'WP_DEBUG_LOG',
 				'value' => $state['WP_DEBUG_LOG'],
@@ -373,6 +356,14 @@ class SettingsPage extends Admin {
 				'code'  => "define( 'SAVEQUERIES', " . ( $state['SAVEQUERIES'] ? 'true' : 'false' ) . ' );',
 				'label' => 'クエリ保存',
 				'desc'  => '実行された DB クエリを保存します。クエリログ画面で新しい順に確認できます。',
+			),
+			array(
+				'key'   => 'kaihatsu_room_wp_debug_mode_stop',
+				'name'  => 'wp_debug_modeの停止',
+				'value' => ! $state['enable_wp_debug_mode_checks'],
+				'code'  => '$GLOBALS[\'wp_filter\'][\'enable_wp_debug_mode_checks\'][10][] = array( \'accepted_args\' => 0, \'function\' => function () { return ' . ( $state['enable_wp_debug_mode_checks'] ? 'true' : 'false' ) . '; } );',
+				'label' => 'WordPress デバッグモードチェックを停止',
+				'desc'  => 'ON にすると wp-config.php に enable_wp_debug_mode_checks フックを書き込み、wp_debug_mode() による error_reporting / display_errors の上書きをスキップします。OFF の場合は WordPress 標準の wp_debug_mode() を実行します。',
 			),
 		);
 

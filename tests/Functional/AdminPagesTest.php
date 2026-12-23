@@ -118,9 +118,12 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'ddk-max-input-time', $html );
 		$this->assertStringNotContainsString( 'ddk-error-reporting-builder', $html );
 		$this->assertStringNotContainsString( 'wp_debug_modeのスルー', $html );
-		$this->assertStringContainsString( 'ddk-display-errors', $html );
+		$this->assertStringNotContainsString( 'ddk-display-errors', $html );
 		$this->assertStringContainsString( 'ddk-display-startup-errors', $html );
 		$this->assertStringContainsString( 'ddk-log-errors', $html );
+		$this->assertStringContainsString( 'kaihatsu_room_wp_debug_mode_stop', $html );
+		$this->assertStringContainsString( 'wp_debug_modeの停止', $html );
+		$this->assertStringContainsString( 'enable_wp_debug_mode_checks', $html );
 
 		$this->assertStringContainsString( '環境情報', $html );
 		$this->assertStringContainsString( PHP_VERSION, $html );
@@ -183,6 +186,8 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'ddk-error-constant-matched', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_save_error_reporting', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_error_reporting_nonce', $html );
+		$this->assertStringContainsString( 'ddk-error-display-errors', $html );
+		$this->assertStringContainsString( 'name="display_errors"', $html );
 		$this->assertStringContainsString( 'ddk-error-reporting-builder', $html );
 		$this->assertStringContainsString( 'ddk-error-reporting-preset', $html );
 		$this->assertStringContainsString( 'name="error_reporting"', $html );
@@ -218,7 +223,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test mails page lists captured EML files oldest-first.
+	 * Test mails page lists captured EML files newest-first.
 	 */
 	public function test_mails_page_lists_captured_eml_files() {
 		MailCapture::set_enabled( true );

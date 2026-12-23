@@ -163,12 +163,14 @@ class ErrorReportingTest extends WP_UnitTestCase {
 		$evaluated = ErrorReporting::evaluate_error_reporting_expression( 'E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR' );
 		$expected  = E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR;
 		$this->assertSame( (string) $expected, $evaluated );
-		$this->assertTrue( ErrorReporting::save_mask( (int) $evaluated ) );
+		$this->assertTrue( ErrorReporting::save_mask( (int) $evaluated, false ) );
 
 		$path = ErrorReporting::get_mu_plugin_path();
 		$this->assertFileExists( $path );
 		$content = (string) file_get_contents( $path );
 		$this->assertStringContainsString( 'error_reporting( ' . $expected . ' );', $content );
+		$this->assertStringContainsString( "ini_set( 'display_errors', '0' );", $content );
+		$this->assertFalse( ErrorReporting::get_display_errors() );
 		$this->assertSame( $expected, ErrorReporting::get_mask() );
 		$this->assertSame( $expected, ErrorReporting::get_current_mask() );
 
