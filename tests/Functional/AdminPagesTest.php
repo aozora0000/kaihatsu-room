@@ -97,6 +97,9 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'ddk-test-login-enabled', $html );
 		$this->assertStringContainsString( 'test_login_password', $html );
 		$this->assertStringContainsString( 'test_login_users[]', $html );
+		$this->assertStringContainsString( 'ddk-test-login-timeout', $html );
+		$this->assertStringContainsString( 'test_login_timeout_seconds', $html );
+		$this->assertStringContainsString( '最終変更日時', $html );
 
 		$this->assertStringContainsString( 'kaihatsu_room_save_php_ini', $html );
 		$this->assertStringContainsString( 'ddk-memory-limit', $html );

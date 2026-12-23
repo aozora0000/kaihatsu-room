@@ -21,6 +21,8 @@ delete_option( 'kaihatsu_room_mail_capture_enabled' );
 delete_option( 'kaihatsu_room_test_login_enabled' );
 delete_option( 'kaihatsu_room_test_login_password' );
 delete_option( 'kaihatsu_room_test_login_users' );
+delete_option( 'kaihatsu_room_test_login_timeout_seconds' );
+delete_option( 'kaihatsu_room_test_login_changed_at' );
 
 /**
  * Recursively delete a directory.

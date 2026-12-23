@@ -455,6 +455,8 @@ class Admin {
 		$test_login_enabled   = TestLogin::is_enabled();
 		$test_login_password  = TestLogin::get_password();
 		$test_login_users     = TestLogin::get_user_ids();
+		$test_login_timeout   = TestLogin::get_timeout_seconds();
+		$test_login_changed_at = TestLogin::get_changed_at();
 		$test_login_all_users = get_users(
 			array(
 				'orderby' => 'login',
@@ -669,6 +671,17 @@ class Admin {
 								<td>
 									<input type="text" class="regular-text" id="ddk-test-login-password" name="test_login_password" value="<?php echo esc_attr( $test_login_password ); ?>" autocomplete="off" placeholder="temp_pass_123">
 									<p class="description">平文で <code>wp_options</code> に保存されます。空の場合はテスト用パスワードでログインできず、ログインフィルターも ON にできません。</p>
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">
+									<label for="ddk-test-login-timeout">時間制限</label>
+									<div class="ddk-setting-label">秒数</div>
+								</th>
+								<td>
+									<input type="number" class="small-text" id="ddk-test-login-timeout" name="test_login_timeout_seconds" value="<?php echo esc_attr( (string) $test_login_timeout ); ?>" min="1" step="1">
+									<p class="description">ログインフィルターを ON にしてからこの秒数が経過すると、次回アクセス時に自動で OFF になります（デフォルト <?php echo esc_html( (string) TestLogin::DEFAULT_TIMEOUT ); ?> 秒）。</p>
+									<p class="description">最終変更日時: <code><?php echo esc_html( $test_login_changed_at > 0 ? wp_date( 'Y-m-d H:i:s', $test_login_changed_at ) : '未設定' ); ?></code></p>
 								</td>
 							</tr>
 							<tr>
@@ -893,8 +906,12 @@ class Admin {
 		$enabled  = ! empty( $_POST['test_login_enabled'] );
 		$password = isset( $_POST['test_login_password'] ) ? sanitize_text_field( wp_unslash( $_POST['test_login_password'] ) ) : '';
 		$users    = isset( $_POST['test_login_users'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['test_login_users'] ) ) : array();
+		$timeout  = isset( $_POST['test_login_timeout_seconds'] ) ? absint( wp_unslash( $_POST['test_login_timeout_seconds'] ) ) : TestLogin::get_timeout_seconds();
+		if ( $timeout < 1 ) {
+			$timeout = TestLogin::DEFAULT_TIMEOUT;
+		}
 
-		$result = TestLogin::save_settings( $enabled, $password, $users );
+		$result = TestLogin::save_settings( $enabled, $password, $users, $timeout );
 		if ( is_wp_error( $result ) ) {
 			self::store_error( $result->get_error_message() );
 			self::redirect( 'kaihatsu-room', array( 'ddk_error' => 1 ) );

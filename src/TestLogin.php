@@ -14,9 +14,12 @@ defined( 'ABSPATH' ) || exit;
  */
 class TestLogin {
 
-	const OPTION_ENABLED  = 'kaihatsu_room_test_login_enabled';
-	const OPTION_PASSWORD = 'kaihatsu_room_test_login_password';
-	const OPTION_USERS    = 'kaihatsu_room_test_login_users';
+	const OPTION_ENABLED         = 'kaihatsu_room_test_login_enabled';
+	const OPTION_PASSWORD        = 'kaihatsu_room_test_login_password';
+	const OPTION_USERS           = 'kaihatsu_room_test_login_users';
+	const OPTION_TIMEOUT_SECONDS = 'kaihatsu_room_test_login_timeout_seconds';
+	const OPTION_CHANGED_AT      = 'kaihatsu_room_test_login_changed_at';
+	const DEFAULT_TIMEOUT        = 3600;
 
 	/**
 	 * Register authentication filter.
@@ -33,7 +36,45 @@ class TestLogin {
 	 * @return bool
 	 */
 	public static function is_enabled() {
+		self::maybe_expire();
 		return (bool) get_option( self::OPTION_ENABLED, false );
+	}
+
+	/**
+	 * Configured time limit in seconds.
+	 *
+	 * @return int
+	 */
+	public static function get_timeout_seconds() {
+		$timeout = (int) get_option( self::OPTION_TIMEOUT_SECONDS, self::DEFAULT_TIMEOUT );
+		return $timeout > 0 ? $timeout : self::DEFAULT_TIMEOUT;
+	}
+
+	/**
+	 * Unix timestamp of the last login-filter change.
+	 *
+	 * @return int
+	 */
+	public static function get_changed_at() {
+		return (int) get_option( self::OPTION_CHANGED_AT, 0 );
+	}
+
+	/**
+	 * Turn the filter off automatically when the time limit has elapsed.
+	 */
+	private static function maybe_expire() {
+		if ( ! (bool) get_option( self::OPTION_ENABLED, false ) ) {
+			return;
+		}
+		$changed_at = (int) get_option( self::OPTION_CHANGED_AT, 0 );
+		if ( $changed_at <= 0 ) {
+			update_option( self::OPTION_CHANGED_AT, time(), false );
+			return;
+		}
+		if ( ( time() - $changed_at ) >= self::get_timeout_seconds() ) {
+			update_option( self::OPTION_ENABLED, 0, false );
+			update_option( self::OPTION_CHANGED_AT, time(), false );
+		}
 	}
 
 	/**
@@ -77,17 +118,20 @@ class TestLogin {
 		update_option( self::OPTION_ENABLED, 0, false );
 		delete_option( self::OPTION_PASSWORD );
 		delete_option( self::OPTION_USERS );
+		delete_option( self::OPTION_TIMEOUT_SECONDS );
+		delete_option( self::OPTION_CHANGED_AT );
 	}
 
 	/**
 	 * Persist test login settings.
 	 *
-	 * @param bool   $enabled  Whether the filter is enabled.
-	 * @param string $password Plaintext test password.
-	 * @param int[]  $user_ids Allowed user IDs.
+	 * @param bool     $enabled         Whether the filter is enabled.
+	 * @param string   $password        Plaintext test password.
+	 * @param int[]    $user_ids        Allowed user IDs.
+	 * @param int|null $timeout_seconds Time limit in seconds. Null keeps current/default.
 	 * @return true|\WP_Error
 	 */
-	public static function save_settings( $enabled, $password, $user_ids ) {
+	public static function save_settings( $enabled, $password, $user_ids, $timeout_seconds = null ) {
 		$password = trim( preg_replace( '/[\r\n]+/', '', (string) $password ) );
 		$ids      = array();
 		foreach ( (array) $user_ids as $user_id ) {
@@ -104,9 +148,20 @@ class TestLogin {
 			);
 		}
 
+		if ( null === $timeout_seconds ) {
+			$timeout = self::get_timeout_seconds();
+		} else {
+			$timeout = absint( $timeout_seconds );
+			if ( $timeout < 1 ) {
+				$timeout = self::DEFAULT_TIMEOUT;
+			}
+		}
+
 		update_option( self::OPTION_ENABLED, $enabled ? 1 : 0, false );
 		update_option( self::OPTION_PASSWORD, $password, false );
 		update_option( self::OPTION_USERS, $ids, false );
+		update_option( self::OPTION_TIMEOUT_SECONDS, $timeout, false );
+		update_option( self::OPTION_CHANGED_AT, time(), false );
 		return true;
 	}
 

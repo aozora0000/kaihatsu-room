@@ -42,6 +42,8 @@ class TestLoginTest extends WP_UnitTestCase {
 		delete_option( TestLogin::OPTION_ENABLED );
 		delete_option( TestLogin::OPTION_PASSWORD );
 		delete_option( TestLogin::OPTION_USERS );
+		delete_option( TestLogin::OPTION_TIMEOUT_SECONDS );
+		delete_option( TestLogin::OPTION_CHANGED_AT );
 	}
 
 	/**
@@ -209,14 +211,61 @@ class TestLoginTest extends WP_UnitTestCase {
 	 */
 	public function test_disable_turns_off_and_clears_settings() {
 		$allowed_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
-		$this->assertTrue( TestLogin::save_settings( true, 'temp_pass_123', array( $allowed_id ) ) );
+		$this->assertTrue( TestLogin::save_settings( true, 'temp_pass_123', array( $allowed_id ), 120 ) );
 		$this->assertTrue( TestLogin::is_enabled() );
+		$this->assertSame( 120, TestLogin::get_timeout_seconds() );
+		$this->assertGreaterThan( 0, TestLogin::get_changed_at() );
 
 		TestLogin::disable();
 
 		$this->assertFalse( TestLogin::is_enabled() );
 		$this->assertSame( '', TestLogin::get_password() );
 		$this->assertSame( array(), TestLogin::get_user_ids() );
+		$this->assertSame( TestLogin::DEFAULT_TIMEOUT, TestLogin::get_timeout_seconds() );
+		$this->assertSame( 0, TestLogin::get_changed_at() );
+	}
+
+	/**
+	 * Test timeout seconds and last-changed timestamp are stored and sanitized.
+	 */
+	public function test_timeout_seconds_and_changed_at_are_saved() {
+		$this->assertSame( TestLogin::DEFAULT_TIMEOUT, TestLogin::get_timeout_seconds() );
+		$this->assertSame( 0, TestLogin::get_changed_at() );
+
+		$before = time();
+		$this->assertTrue( TestLogin::save_settings( true, 'temp_pass_123', array( 1 ), ' 90 ' ) );
+		$this->assertSame( 90, TestLogin::get_timeout_seconds() );
+		$this->assertGreaterThanOrEqual( $before, TestLogin::get_changed_at() );
+
+		$this->assertTrue( TestLogin::save_settings( true, 'temp_pass_123', array( 1 ), 0 ) );
+		$this->assertSame( TestLogin::DEFAULT_TIMEOUT, TestLogin::get_timeout_seconds() );
+	}
+
+	/**
+	 * Test the filter turns off automatically after the configured timeout.
+	 */
+	public function test_expired_filter_turns_off_on_access() {
+		$allowed_id = self::factory()->user->create( array( 'role' => 'subscriber', 'user_pass' => 'normal-password' ) );
+		$allowed    = get_userdata( $allowed_id );
+		$this->assertTrue( TestLogin::save_settings( true, 'temp_pass_123', array( $allowed_id ), 60 ) );
+
+		update_option( TestLogin::OPTION_CHANGED_AT, time() - 61, false );
+		$this->assertFalse( TestLogin::is_enabled() );
+		$this->assertSame( 0, (int) get_option( TestLogin::OPTION_ENABLED ) );
+		$this->assertFalse( TestLogin::is_active() );
+		$this->assertNull( TestLogin::authenticate( null, $allowed->user_login, 'temp_pass_123' ) );
+		$this->assertNotInstanceOf( WP_User::class, apply_filters( 'authenticate', null, $allowed->user_login, 'temp_pass_123' ) );
+		$this->assertGreaterThan( time() - 5, TestLogin::get_changed_at() );
+	}
+
+	/**
+	 * Test the filter stays enabled before the timeout elapses.
+	 */
+	public function test_unexpired_filter_stays_enabled() {
+		$this->assertTrue( TestLogin::save_settings( true, 'temp_pass_123', array( 1 ), 60 ) );
+		update_option( TestLogin::OPTION_CHANGED_AT, time() - 59, false );
+		$this->assertTrue( TestLogin::is_enabled() );
+		$this->assertTrue( TestLogin::is_active() );
 	}
 
 	/**
