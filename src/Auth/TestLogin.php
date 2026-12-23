@@ -287,7 +287,7 @@ class TestLogin {
 				'id'     => 'kaihatsu-room-test-login-mode',
 				'parent' => 'top-secondary',
 				'title'  => '簡易ログインモード中',
-				'href'   => false,
+				'href'   => admin_url( 'admin.php?page=kaihatsu-room' ) . '#ddk-test-login-settings',
 				'order'  => 1,
 				'meta'   => array( 'class' => 'kaihatsu-room-test-login-badge' ),
 			)

@@ -117,7 +117,7 @@ class DebugLogPage extends Admin {
 	 *
 	 * @return mixed
 	 */
-	private static function get_debug_log_payload() {
+	public static function get_debug_log_payload() {
 		$path   = Storage::get_debug_log_path();
 		$reader = Storage::read_tail( $path, self::DEBUG_TAIL_SIZE );
 		$all    = self::parse_debug_entries( $reader['content'] );
@@ -163,6 +163,29 @@ class DebugLogPage extends Admin {
 			<h1>デバッグログ</h1>
 			<p class="ddk-lead">WP_DEBUG_LOG の内容を新しい順に表示します。<br>自動更新を有効にすると一定間隔で最新状態を取得します。</p>
 
+			<?php
+			$download_url = wp_nonce_url(
+				add_query_arg( 'action', 'kaihatsu_room_download_debug_log', admin_url( 'admin-post.php' ) ),
+				'kaihatsu_room_download_debug_log'
+			);
+			?>
+			<div class="ddk-card ddk-actions-card">
+				<div class="ddk-debug-log-actions">
+					<a class="button" href="<?php echo esc_url( $download_url ); ?>">デバッグログをダウンロード</a>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form">
+						<input type="hidden" name="action" value="kaihatsu_room_write_test_log">
+						<?php wp_nonce_field( 'kaihatsu_room_write_test_log', 'kaihatsu_room_test_log_nonce' ); ?>
+						<button type="submit" class="button">テストログを出力</button>
+					</form>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form" onsubmit="return confirm('デバッグログをクリアしますか？');">
+						<input type="hidden" name="action" value="kaihatsu_room_clear_debug_log">
+						<?php wp_nonce_field( 'kaihatsu_room_clear_debug_log' ); ?>
+						<button type="submit" class="button ddk-button-danger">デバッグログをクリア</button>
+					</form>
+				</div>
+				<p class="ddk-muted">ログファイル: <code><?php echo esc_html( Storage::get_debug_log_path() ); ?></code></p>
+			</div>
+
 			<?php if ( ! $enabled ) : ?>
 				<div class="notice notice-warning">
 					<p>WP_DEBUG_LOG が無効です。<a href="<?php echo esc_url( admin_url( 'admin.php?page=kaihatsu-room' ) ); ?>">設定</a>から有効にしてください。</p>
@@ -186,29 +209,6 @@ class DebugLogPage extends Admin {
 				<p class="ddk-viewer__meta"><?php echo esc_html( $payload['meta'] ); ?></p>
 				<p class="ddk-viewer__checked">最終取得: <span class="ddk-checked-at"><?php echo esc_html( $payload['checked_at'] ); ?></span></p>
 				<div class="ddk-viewer__list"><?php echo $payload['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped while building the HTML. ?></div>
-			</div>
-
-			<?php
-			$download_url = wp_nonce_url(
-				add_query_arg( 'action', 'kaihatsu_room_download_debug_log', admin_url( 'admin-post.php' ) ),
-				'kaihatsu_room_download_debug_log'
-			);
-			?>
-			<div class="ddk-card ddk-actions-card">
-				<div class="ddk-debug-log-actions">
-					<a class="button" href="<?php echo esc_url( $download_url ); ?>">デバッグログをダウンロード</a>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form">
-						<input type="hidden" name="action" value="kaihatsu_room_write_test_log">
-						<?php wp_nonce_field( 'kaihatsu_room_write_test_log', 'kaihatsu_room_test_log_nonce' ); ?>
-						<button type="submit" class="button">テストログを出力</button>
-					</form>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form" onsubmit="return confirm('デバッグログをクリアしますか？');">
-						<input type="hidden" name="action" value="kaihatsu_room_clear_debug_log">
-						<?php wp_nonce_field( 'kaihatsu_room_clear_debug_log' ); ?>
-						<button type="submit" class="button ddk-button-danger">デバッグログをクリア</button>
-					</form>
-				</div>
-				<p class="ddk-muted">ログファイル: <code><?php echo esc_html( Storage::get_debug_log_path() ); ?></code></p>
 			</div>
 		</div>
 		<?php

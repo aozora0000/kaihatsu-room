@@ -97,6 +97,7 @@ class WpConfigTest extends WP_UnitTestCase {
 			. "define( 'WP_DEBUG', false );\n"
 			. "ini_set( 'display_errors', '0' );\n"
 			. "define( 'WP_DEBUG_LOG', '/custom/path/debug.log' );\n"
+			. "define( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS', true );\n"
 			. "/* That's all, stop editing! Happy publishing. */\n";
 		file_put_contents( $path, $original );
 
@@ -106,7 +107,6 @@ class WpConfigTest extends WP_UnitTestCase {
 			'display_errors'   => true,
 			'WP_DEBUG_LOG'     => true,
 			'SAVEQUERIES'      => true,
-			'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' => true,
 		);
 		$this->assertTrue( WpConfig::update( $values ) );
 
@@ -118,7 +118,8 @@ class WpConfigTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( WpConfig::MARKER_BEGIN, $content );
 		$this->assertStringContainsString( "define( 'WP_DEBUG_DISPLAY', false );", $content );
 		$this->assertStringContainsString( "define( 'SAVEQUERIES', true );", $content );
-		$this->assertStringContainsString( "define( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS', true );", $content );
+		$this->assertStringNotContainsString( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS', $content );
+		$this->assertStringNotContainsString( 'enable_wp_debug_mode_checks', $content );
 		$this->assertFileExists( $backup );
 		$this->assertSame( $original, file_get_contents( $backup ) );
 

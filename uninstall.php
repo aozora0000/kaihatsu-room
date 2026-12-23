@@ -17,6 +17,7 @@ if ( is_file( $kaihatsu_room_autoloader ) ) {
 
 delete_option( 'kaihatsu_room_db_version' );
 delete_option( 'kaihatsu_room_backup_dirs' );
+delete_option( 'kaihatsu_room_error_reporting' );
 delete_option( 'kaihatsu_room_mail_capture_enabled' );
 delete_option( 'kaihatsu_room_test_login_enabled' );
 delete_option( 'kaihatsu_room_test_login_password' );

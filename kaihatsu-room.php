@@ -15,6 +15,7 @@
 use KaihatsuRoom\Autoloader;
 use KaihatsuRoom\Admin\Admin;
 use KaihatsuRoom\Mail\MailCapture;
+use KaihatsuRoom\Config\ErrorReporting;
 use KaihatsuRoom\Config\PhpIni;
 use KaihatsuRoom\Log\QueryLogger;
 use KaihatsuRoom\Support\Storage;
@@ -53,15 +54,7 @@ register_deactivation_hook(
 	}
 );
 
-add_filter(
-	'enable_wp_debug_mode_checks',
-	static function () {
-		if ( defined( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' ) ) {
-			return (bool) KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS;
-		}
-		return ! ( defined( 'WP_DEBUG' ) && WP_DEBUG );
-	}
-);
+add_action( 'plugins_loaded', array( ErrorReporting::class, 'apply_runtime' ), 0 );
 
 MailCapture::init();
 QueryLogger::init();

@@ -41,7 +41,6 @@ class SettingsPage extends Admin {
 			'display_errors'   => ! empty( $_POST['display_errors'] ),
 			'WP_DEBUG_LOG'     => ! empty( $_POST['wp_debug_log'] ),
 			'SAVEQUERIES'      => ! empty( $_POST['savequeries'] ),
-			'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' => ! empty( $_POST['kaihatsu_room_enable_wp_debug_mode_checks'] ),
 		);
 
 		$result = WpConfig::update( $values );
@@ -292,23 +291,6 @@ class SettingsPage extends Admin {
 			)
 		);
 		$php_ini_target             = 'htaccess' === $php_ini_state['target'] ? '.htaccess（Apache mod_php / php_value）' : '.user.ini（PHP-FPM・CGI など）';
-		$error_reporting_constants  = PhpIni::error_constants();
-		$error_reporting_presets    = PhpIni::error_reporting_presets();
-		$error_reporting_all        = PhpIni::all_errors_mask();
-		$error_reporting_base       = (int) ini_get( 'error_reporting' );
-		$error_reporting_mask       = isset( $php_ini_state['values']['error_reporting'] ) ? (int) $php_ini_state['values']['error_reporting'] : $error_reporting_base;
-		$error_reporting_expression = PhpIni::error_reporting_expression( $error_reporting_mask );
-		$error_reporting_preset_key = 'custom';
-		foreach ( $error_reporting_presets as $preset_key => $preset_data ) {
-			if ( false !== strpos( $preset_data['expression'], 'error_reporting()' ) ) {
-				continue;
-			}
-			$evaluated = PhpIni::evaluate_error_reporting_expression( $preset_data['expression'], $error_reporting_base );
-			if ( ! is_wp_error( $evaluated ) && (int) $evaluated === $error_reporting_mask ) {
-				$error_reporting_preset_key = $preset_key;
-				break;
-			}
-		}
 		$php_ini_fields = array(
 			'memory_limit'           => array(
 				'label'       => 'メモリ上限',
@@ -334,11 +316,6 @@ class SettingsPage extends Admin {
 				'label'       => '入力処理最大時間',
 				'placeholder' => '300',
 				'desc'        => '入力データの処理に使える最大時間（秒）です。<code>-1</code> で無制限、<code>300</code> のように 0 以上の整数で指定します。',
-			),
-			'error_reporting'        => array(
-				'type'  => 'error_reporting',
-				'label' => 'エラー報告レベル',
-				'desc'  => 'エラー定数と演算子（<code>&amp;</code> / <code>|</code> / <code>^</code> / <code>~</code> / <code>( )</code>）で式を指定できます。プリセット・チェックボックス・演算子ボタンで作成し、保存時は式を評価した整数ビットマスクを書き込みます。<code>error_reporting()</code> は現在の設定値を参照します。',
 			),
 			'display_errors'         => array(
 				'type'    => 'select',
@@ -409,14 +386,6 @@ class SettingsPage extends Admin {
 				'code'  => "define( 'SAVEQUERIES', " . ( $state['SAVEQUERIES'] ? 'true' : 'false' ) . ' );',
 				'label' => 'クエリ保存',
 				'desc'  => '実行された DB クエリを保存します。クエリログ画面で新しい順に確認できます。',
-			),
-			array(
-				'key'   => 'kaihatsu_room_enable_wp_debug_mode_checks',
-				'name'  => 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS',
-				'value' => $state['KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS'],
-				'code'  => "define( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS', " . ( $state['KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS'] ? 'true' : 'false' ) . ' );',
-				'label' => 'enable_wp_debug_mode_checks',
-				'desc'  => 'WordPress のデバッグモードチェックを有効にするか設定します。OFF の場合は enable_wp_debug_mode_checks フィルターが false を返します。未定義時は WP_DEBUG が ON のときだけ false になります。',
 			),
 		);
 
@@ -521,7 +490,7 @@ class SettingsPage extends Admin {
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-mail-capture-form">
 					<input type="hidden" name="action" value="kaihatsu_room_save_mail_capture">
 					<?php wp_nonce_field( 'kaihatsu_room_save_mail_capture', 'kaihatsu_room_mail_capture_nonce' ); ?>
-					<h2>テストメール捕捉設定</h2>
+					<h2>メールトラップ設定</h2>
 					<label class="ddk-switch">
 						<input type="checkbox" id="ddk-mail-capture-enabled" name="mail_capture_enabled" value="1" <?php checked( $capture_enabled ); ?>>
 						<span class="ddk-switch__track" aria-hidden="true"></span>
@@ -532,9 +501,8 @@ class SettingsPage extends Admin {
 				</form>
 			</div>
 
-			<span id="ddk-test-login-settings"></span>
 			<div class="ddk-card">
-				<h2>テスト用パスワードログイン</h2>
+				<h2 id="ddk-test-login-settings">テスト用パスワードログイン</h2>
 				<p class="ddk-lead"><code>authenticate</code> フィルター（優先度 30）で、選択したユーザーだけが設定したテスト用パスワードでログインできるようにします。<br>通常のパスワードでのログインも引き続き利用できます。<br>デフォルトは OFF で、<code>WP_DEBUG</code> が有効かつ動作設定が ON のときだけフィルターが動作します。<br>動作中は管理画面の左メニューが赤色になり、右上のユーザー名横に「簡易ログインモード中」と表示されます。</p>
 				<?php if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) : ?>
 					<div class="notice notice-warning inline"><p><code>WP_DEBUG</code> が無効のため、動作設定を ON にしてもログインフィルターは動作しません。</p></div>
@@ -650,65 +618,6 @@ class SettingsPage extends Admin {
 													<option value="<?php echo esc_attr( (string) $option_value ); ?>" <?php selected( $php_ini_value, (string) $option_value ); ?>><?php echo esc_html( $option_label ); ?></option>
 												<?php endforeach; ?>
 											</select>
-										<?php elseif ( 'error_reporting' === $php_ini_type ) : ?>
-											<div
-												class="ddk-error-reporting-builder"
-												id="ddk-error-reporting-builder"
-												data-all-mask="<?php echo esc_attr( (string) $error_reporting_all ); ?>"
-												data-base-mask="<?php echo esc_attr( (string) $error_reporting_base ); ?>"
-											>
-												<div class="ddk-error-reporting-row">
-													<label for="ddk-error-reporting-preset">プリセット</label>
-													<select id="ddk-error-reporting-preset" class="regular-text">
-														<?php foreach ( $error_reporting_presets as $preset_key => $preset_data ) : ?>
-															<option value="<?php echo esc_attr( $preset_key ); ?>" data-expression="<?php echo esc_attr( $preset_data['expression'] ); ?>" <?php selected( $error_reporting_preset_key, $preset_key ); ?>><?php echo esc_html( $preset_data['label'] ); ?></option>
-														<?php endforeach; ?>
-														<option value="custom" data-expression="" <?php selected( $error_reporting_preset_key, 'custom' ); ?>>カスタム（式を直接編集）</option>
-													</select>
-												</div>
-												<div class="ddk-error-reporting-row">
-													<label for="ddk-error-reporting">式</label>
-													<input type="text" class="large-text code" id="ddk-error-reporting" name="error_reporting" value="<?php echo esc_attr( $error_reporting_expression ); ?>" aria-describedby="ddk-error-reporting-error">
-												</div>
-												<p class="ddk-error-reporting-computed">
-													計算結果: <code id="ddk-error-reporting-int"><?php echo esc_html( (string) ( $error_reporting_mask & $error_reporting_all ) ); ?></code>
-													PHPコード: <code id="ddk-error-reporting-code"><?php echo esc_html( 'error_reporting(' . $error_reporting_expression . ');' ); ?></code>
-												</p>
-												<p class="ddk-error-reporting-error" id="ddk-error-reporting-error" role="alert"></p>
-												<fieldset class="ddk-fieldset ddk-error-reporting-constants">
-													<legend>エラー定数（チェックで式を自動作成）</legend>
-													<div class="ddk-error-constants-grid">
-														<?php foreach ( $error_reporting_constants as $constant_name => $constant_data ) : ?>
-															<?php
-															$constant_value     = (int) $constant_data['value'];
-															$constant_available = ( ( $constant_value & $error_reporting_all ) === $constant_value );
-															$constant_checked   = $constant_available && ( ( $error_reporting_mask & $constant_value ) === $constant_value );
-															?>
-															<label class="ddk-error-constant<?php echo $constant_available ? '' : ' is-disabled'; ?>">
-																<input type="checkbox" class="ddk-error-reporting-constant" data-name="<?php echo esc_attr( $constant_name ); ?>" value="<?php echo esc_attr( (string) $constant_value ); ?>" <?php checked( $constant_checked ); ?> <?php disabled( ! $constant_available ); ?>>
-																<span class="ddk-error-constant__name"><?php echo esc_html( $constant_name . '（' . $constant_value . '）' ); ?></span>
-																<span class="ddk-error-constant__desc" title="<?php echo esc_attr( $constant_data['desc'] ); ?>"><?php echo esc_html( $constant_data['desc'] ); ?></span>
-															</label>
-														<?php endforeach; ?>
-													</div>
-												</fieldset>
-												<div class="ddk-error-operators" role="group" aria-label="演算子">
-													<span class="ddk-error-operators__label">演算子:</span>
-													<?php
-													$error_reporting_operators = array(
-														'&' => 'AND',
-														'|' => 'OR',
-														'^' => 'XOR',
-														'~' => 'NOT',
-														'(' => '開き括弧',
-														')' => '閉じ括弧',
-													);
-													?>
-													<?php foreach ( $error_reporting_operators as $operator => $operator_label ) : ?>
-														<button type="button" class="button ddk-error-operator" data-operator="<?php echo esc_attr( $operator ); ?>" title="<?php echo esc_attr( $operator_label ); ?>"><?php echo esc_html( $operator . ' ' . $operator_label ); ?></button>
-													<?php endforeach; ?>
-												</div>
-											</div>
 										<?php else : ?>
 											<input type="text" class="regular-text" id="ddk-<?php echo esc_attr( str_replace( '_', '-', $name ) ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $php_ini_value ); ?>" placeholder="<?php echo esc_attr( isset( $field['placeholder'] ) ? $field['placeholder'] : '' ); ?>">
 										<?php endif; ?>

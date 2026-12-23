@@ -80,11 +80,12 @@ git push origin vX.Y.Z
 - 保存前に構文検証し、一時ファイル経由で atomic に書き換えます。
 - 初回書き換え時に `wp-content/kaihatsu-room/wp-config.backup.php` へバックアップします。設定画面の「クリーン」から `wp-config.php` を復旧すると、バックアップがあれば復元してバックアップファイルを削除し、無ければプラグインの管理ブロックを削除します。
 - 設定は `/* BEGIN 開発室 (kaihatsu-room) */` ブロックにまとめます（旧 `Dev Debug Kit` マーカーも読み込み互換あり）。`.htaccess` / `.user.ini` も「クリーン」からプラグインの管理ブロックのみを削除して復旧できます（他の記述は保持）。
-- 設定画面の「PHP 実行設定（.htaccess / .user.ini）」から、`memory_limit` / `post_max_size` / `upload_max_filesize` / `max_execution_time` / `max_input_time` / `error_reporting` / `display_errors` / `display_startup_errors` / `log_errors` を保存できます。PHP SAPI を判定し、`php_value` が使える Apache mod_php ではルート `.htaccess` に `php_value`、それ以外（PHP-FPM・CGI など）ではルート `.user.ini` に `name = value` を自動で書き分けます。もう一方のファイルにある管理ブロックは自動的に削除し、既存の WordPress リライト設定などは保持します。サイズは `256M` / `1G`、秒数は整数、`error_reporting` は `E_ERROR`〜`E_USER_DEPRECATED` のエラー定数と `&` / `|` / `^` / `~` / `( )` 演算子を使った式（`error_reporting()` で現在値を参照可能。各定数横に説明を表示）で入力し、安全に評価した整数ビットマスクとして保存します。既定値は現在の `error_reporting` 設定から生成し、次の 6 プリセットと連動します: `E_ALL`（開発環境：すべて出力）、`E_ALL & ~E_NOTICE & ~E_DEPRECATED`（本番環境：Notice と非推奨警告だけ除外）、`E_WARNING | E_DEPRECATED`（互換性チェック：Warning と Deprecated だけ拾う）、`E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR`（致命的エラー系のみ）、`E_ALL ^ E_NOTICE`（XOR で Notice を反転）、`error_reporting() & ~E_WARNING`（現在の設定から Warning だけ除外）。`display_errors` / `display_startup_errors` / `log_errors` は `On` / `Off` で検証し、`upload_max_filesize <= post_max_size` を確認します（`memory_limit = -1`、`max_input_time = -1` 可）。`error_reporting` で deprecated を除外すると表示・ログ対象から外せますが、`wp-config.php` の「PHP display_errors」が設定されている場合は wp-config.php 読み込み時の `ini_set` が優先されます。`.user.ini` の変更は `user_ini.cache_ttl`（既定 300 秒）後に反映される場合があります。
+- 設定画面の「PHP 実行設定（.htaccess / .user.ini）」から、`memory_limit` / `post_max_size` / `upload_max_filesize` / `max_execution_time` / `max_input_time` / `display_errors` / `display_startup_errors` / `log_errors` を保存できます。PHP SAPI を判定し、`php_value` が使える Apache mod_php ではルート `.htaccess` に `php_value`、それ以外（PHP-FPM・CGI など）ではルート `.user.ini` に `name = value` を自動で書き分けます。もう一方のファイルにある管理ブロックは自動的に削除し、既存の WordPress リライト設定などは保持します。サイズは `256M` / `1G`、秒数は整数、`display_errors` / `display_startup_errors` / `log_errors` は `On` / `Off` で検証し、`upload_max_filesize <= post_max_size` を確認します（`memory_limit = -1`、`max_input_time = -1` 可）。`error_reporting` で deprecated を除外すると表示・ログ対象から外せますが、`wp-config.php` の「PHP display_errors」が設定されている場合は wp-config.php 読み込み時の `ini_set` が優先されます。`.user.ini` の変更は `user_ini.cache_ttl`（既定 300 秒）後に反映される場合があります。
 - 変更は次のリクエストから有効になります。
 - 設定画面の「クリーン」セクションから、`wp-config.php` / `.htaccess` / `.user.ini` の個別復旧、`wp-content/kaihatsu-room をクリーン`（データディレクトリ内のログ・メールトラップ・設定バックアップ・バックアップ・DBダンプなどを一括削除。`.htaccess` と `index.php` は残します）、および復旧とクリーンをまとめて実行する `復旧とクリーンのすべてを実行` ができます（実行前に確認ダイアログあり）。
 - 設定画面の「テスト用パスワードログイン」で、ログインフィルターの動作設定（デフォルト OFF）、平文のテスト用パスワード、テスト用パスワードでログイン可能なユーザー、時間制限（秒数、デフォルト 3600 秒）を指定できます。設定を保存すると最終変更日時を記録し、時間制限を経過した後にアクセスするとログインフィルターは自動的に OFF になります。テスト用パスワードが空の場合はログインフィルターを ON にできません。`WP_DEBUG` が有効かつ動作設定が ON のときだけ `authenticate` フィルター（優先度 30）が動作し、選択したユーザーがログイン名またはメールアドレス + テスト用パスワードで認証されるとその `WP_User` を返します（通常のパスワードログインも維持）。動作中は管理画面の左メニューが赤色になり、右上のユーザー名横に「簡易ログインモード中」と表示されます。
 - テスト用パスワードでログインに成功すると、日時・ユーザー名・IP アドレスを `wp-content/kaihatsu-room/login.log`（JSONL）へ記録します。管理画面「ログイン」（`page=kaihatsu-room-test-login-log`）で新しい順に確認でき、`ログをクリア` で空にできます。
+- 開発室メニューの「エラー報告設定」ページでは、`error_reporting` をエラー定数と `&` / `|` / `^` / `~` / `( )` 演算子の式、定数ごとの説明、6 プリセット、チェックボックスで設定できます。評価結果の整数ビットマスクは `wp_options`（`kaihatsu_room_error_reporting`）へ保存され、次回リクエストから WordPress の実行時設定に適用されます。
 - 設定画面の一番下には、PHP バージョン / PHP SAPI / サーバーソフトウェア / OS / WordPress バージョン / DB サーバーバージョン / DB 名 / テーブルプレフィックス / 文字コード・照合順序 / 主要な PHP 実行設定（`memory_limit`, `post_max_size`, `upload_max_filesize`, `max_execution_time`, `max_input_time`, `error_reporting`, `display_errors`, `display_startup_errors`, `log_errors`）を「環境情報」として表示します。設定ファイル情報・環境情報・メール詳細の情報一覧は `<table class="ddk-info-list">` で表示します。
 - プラグイン無効化時は `wp-config.php` / `.htaccess` / `.user.ini` を復旧し、テスト用パスワードログインを OFF（パスワード・許可ユーザー設定を削除）にします。アンインストール時も同様に復旧・テストログイン OFF の後にオプションと `wp-content/kaihatsu-room` を削除します。
 
@@ -92,9 +93,9 @@ git push origin vX.Y.Z
 
 画面: `wp-admin/admin.php?page=kaihatsu-room-mails`
 
-開発室設定画面の「テストメール捕捉設定」を ON にすると、`pre_wp_mail` フィルターで `wp_mail()` を横取りし、実際には送信せず `.eml` ファイル（RFC 5322 / MIME、添付ファイルは multipart/mixed）として `wp-content/kaihatsu-room/email/` に保存します。DB には保存しません。設定はデフォルト OFF で、OFF の間は `wp_mail()` を横取りしません。
+開発室設定画面の「メールトラップ設定」を ON にすると、`pre_wp_mail` フィルターで `wp_mail()` を横取りし、実際には送信せず `.eml` ファイル（RFC 5322 / MIME、添付ファイルは multipart/mixed）として `wp-content/kaihatsu-room/email/` に保存します。DB には保存しません。設定はデフォルト OFF で、OFF の間は `wp_mail()` を横取りしません。
 
-- 開発室設定画面の「テストメール捕捉設定」スイッチ（ON/OFF）はデフォルト OFF。ON のときだけ捕捉し、OFF の間はメールトラップ画面のテストメール送信ボタンも無効です（設定画面のメールトラップ横にも ON中 / OFF中 を表示）。
+- 開発室設定画面の「メールトラップ設定」スイッチ（ON/OFF）はデフォルト OFF。ON のときだけ捕捉し、OFF の間はメールトラップ画面のテストメール送信ボタンも無効です（設定画面のメールトラップ横にも ON中 / OFF中 を表示）。
 - 一覧・本文プレビュー（HTML は sandbox iframe）・ヘッダー/添付ファイル表示・削除・全件削除・テストメール送信。
 - 一覧は最新 100 件を古い順（逆順表示）で表示します。各メールのファイル名は `mail-日時-ランダム.eml` です。
 - 保存済み `.eml` ファイルをそのままダウンロード可能です。

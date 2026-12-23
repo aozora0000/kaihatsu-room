@@ -64,6 +64,14 @@ class LoginLogPage extends Admin {
 			<h1>ログイン <span class="ddk-count"><?php echo esc_html( number_format_i18n( count( $rows ) ) ); ?> 件</span></h1>
 			<p class="ddk-lead">テスト用パスワードログイン（簡易ログインモード）でログインしたアクセス履歴です。<br>新しい順に表示します。</p>
 
+			<div class="ddk-card ddk-actions-card">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form" onsubmit="return confirm('ログイン履歴をクリアしますか？');">
+					<input type="hidden" name="action" value="kaihatsu_room_clear_test_login_log">
+					<?php wp_nonce_field( 'kaihatsu_room_clear_test_login_log' ); ?>
+					<button type="submit" class="button ddk-button-danger">ログをクリア</button>
+				</form>
+			</div>
+
 			<div class="ddk-card ddk-table-card">
 				<table class="widefat striped ddk-table">
 					<thead>
@@ -94,14 +102,6 @@ class LoginLogPage extends Admin {
 						（<?php echo esc_html( size_format( (int) $reader['size'] ) ); ?>）
 					<?php endif; ?>
 				</p>
-			</div>
-
-			<div class="ddk-card ddk-actions-card">
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form" onsubmit="return confirm('ログイン履歴をクリアしますか？');">
-					<input type="hidden" name="action" value="kaihatsu_room_clear_test_login_log">
-					<?php wp_nonce_field( 'kaihatsu_room_clear_test_login_log' ); ?>
-					<button type="submit" class="button ddk-button-danger">ログをクリア</button>
-				</form>
 			</div>
 		</div>
 		<?php

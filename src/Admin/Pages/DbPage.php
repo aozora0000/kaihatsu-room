@@ -461,6 +461,58 @@ class DbPage extends Admin {
 				</form>
 			<?php endif; ?>
 
+			<?php $anonymize_rules = DbAnonymizer::get_rules(); ?>
+			<div class="ddk-card" id="ddk-db-anonymize-rules-card">
+				<details class="ddk-anonymize-accordion">
+				<summary>無害化ルール設定</summary>
+				<p class="description">DBダンプ・リストア時に「個人情報・メールアドレスを無害化」を ON にしたとき適用するルールです。フック名はルールの識別名、フックパターンは対象にマッチする正規表現、置換パターンはマッチ内で置換する正規表現（空ならマッチ全体を置換データに置換）、置換データは置換文字列です。ランダムを有効にすると置換データは使用せず、数字・大文字・小文字の文字種と長さを保ったランダム文字列に置換します（置換データ欄は無効化されます）。デフォルトに戻すボタンは開発室設定の「クリーン」欄にあります。</p>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="ddk-db-anonymize-rules-form">
+					<input type="hidden" name="action" value="kaihatsu_room_save_anonymize_rules">
+					<?php wp_nonce_field( 'kaihatsu_room_save_anonymize_rules', 'kaihatsu_room_anonymize_rules_nonce' ); ?>
+					<div class="ddk-db-anonymize-rules-wrap">
+						<table class="widefat striped ddk-db-anonymize-rules-table">
+							<thead>
+								<tr>
+									<th scope="col">フック名</th>
+									<th scope="col">フックパターン</th>
+									<th scope="col">置換パターン</th>
+									<th scope="col">置換データ</th>
+									<th scope="col">ランダム</th>
+									<th scope="col">操作</th>
+								</tr>
+							</thead>
+							<tbody>
+								<?php foreach ( $anonymize_rules as $rule_index => $rule ) : ?>
+									<tr class="ddk-anonymize-rule-row">
+										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][hook]" value="<?php echo esc_attr( $rule['hook'] ); ?>" aria-label="フック名"></td>
+										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][pattern]" value="<?php echo esc_attr( $rule['pattern'] ); ?>" aria-label="フックパターン"></td>
+										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][replace_pattern]" value="<?php echo esc_attr( $rule['replace_pattern'] ); ?>" aria-label="置換パターン"></td>
+										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][replace_data]" value="<?php echo esc_attr( $rule['replace_data'] ); ?>" aria-label="置換データ"<?php disabled( ! empty( $rule['random'] ) ); ?>></td>
+										<td><label class="ddk-check"><input type="checkbox" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][random]" value="1" <?php checked( ! empty( $rule['random'] ) ); ?>><span class="screen-reader-text">ランダム</span></label></td>
+										<td><button type="button" class="button ddk-remove-anonymize-rule">削除</button></td>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
+						</table>
+					</div>
+					<div class="ddk-db-action-row">
+						<button type="button" class="button" id="ddk-add-anonymize-rule">ルールを追加</button>
+						<button type="submit" class="button">無害化ルールを保存</button>
+					</div>
+				</form>
+				<template id="ddk-anonymize-rule-template">
+					<tr class="ddk-anonymize-rule-row">
+						<td><input type="text" name="anonymize_rules[__INDEX__][hook]" value="" aria-label="フック名"></td>
+						<td><input type="text" name="anonymize_rules[__INDEX__][pattern]" value="" aria-label="フックパターン"></td>
+						<td><input type="text" name="anonymize_rules[__INDEX__][replace_pattern]" value="" aria-label="置換パターン"></td>
+						<td><input type="text" name="anonymize_rules[__INDEX__][replace_data]" value="" aria-label="置換データ"></td>
+						<td><label class="ddk-check"><input type="checkbox" name="anonymize_rules[__INDEX__][random]" value="1"><span class="screen-reader-text">ランダム</span></label></td>
+						<td><button type="button" class="button ddk-remove-anonymize-rule">削除</button></td>
+					</tr>
+				</template>
+				</details>
+			</div>
+
 			<div class="ddk-card" id="ddk-db-dump-list">
 				<h2>保存済みDBダンプ <span class="ddk-count"><?php echo esc_html( number_format_i18n( count( $dumps ) ) ); ?> 件</span></h2>
 				<p class="ddk-muted">保存先: <code><?php echo esc_html( $dump_dir ); ?></code>（Web からアクセス不可）</p>
@@ -553,55 +605,6 @@ class DbPage extends Admin {
 				</form>
 			</div>
 
-			<?php $anonymize_rules = DbAnonymizer::get_rules(); ?>
-			<div class="ddk-card" id="ddk-db-anonymize-rules-card">
-				<h2>無害化ルール設定</h2>
-				<p class="description">DBダンプ・リストア時に「個人情報・メールアドレスを無害化」を ON にしたとき適用するルールです。フック名はルールの識別名、フックパターンは対象にマッチする正規表現、置換パターンはマッチ内で置換する正規表現（空ならマッチ全体を置換データに置換）、置換データは置換文字列です。ランダムを有効にすると置換データは使用せず、数字・大文字・小文字の文字種と長さを保ったランダム文字列に置換します（置換データ欄は無効化されます）。デフォルトに戻すボタンは開発室設定の「クリーン」欄にあります。</p>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="ddk-db-anonymize-rules-form">
-					<input type="hidden" name="action" value="kaihatsu_room_save_anonymize_rules">
-					<?php wp_nonce_field( 'kaihatsu_room_save_anonymize_rules', 'kaihatsu_room_anonymize_rules_nonce' ); ?>
-					<div class="ddk-db-anonymize-rules-wrap">
-						<table class="widefat striped ddk-db-anonymize-rules-table">
-							<thead>
-								<tr>
-									<th scope="col">フック名</th>
-									<th scope="col">フックパターン</th>
-									<th scope="col">置換パターン</th>
-									<th scope="col">置換データ</th>
-									<th scope="col">ランダム</th>
-									<th scope="col">操作</th>
-								</tr>
-							</thead>
-							<tbody>
-								<?php foreach ( $anonymize_rules as $rule_index => $rule ) : ?>
-									<tr class="ddk-anonymize-rule-row">
-										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][hook]" value="<?php echo esc_attr( $rule['hook'] ); ?>" aria-label="フック名"></td>
-										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][pattern]" value="<?php echo esc_attr( $rule['pattern'] ); ?>" aria-label="フックパターン"></td>
-										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][replace_pattern]" value="<?php echo esc_attr( $rule['replace_pattern'] ); ?>" aria-label="置換パターン"></td>
-										<td><input type="text" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][replace_data]" value="<?php echo esc_attr( $rule['replace_data'] ); ?>" aria-label="置換データ"<?php disabled( ! empty( $rule['random'] ) ); ?>></td>
-										<td><label class="ddk-check"><input type="checkbox" name="anonymize_rules[<?php echo esc_attr( (string) $rule_index ); ?>][random]" value="1" <?php checked( ! empty( $rule['random'] ) ); ?>><span class="screen-reader-text">ランダム</span></label></td>
-										<td><button type="button" class="button ddk-remove-anonymize-rule">削除</button></td>
-									</tr>
-								<?php endforeach; ?>
-							</tbody>
-						</table>
-					</div>
-					<div class="ddk-db-action-row">
-						<button type="button" class="button" id="ddk-add-anonymize-rule">ルールを追加</button>
-						<button type="submit" class="button">無害化ルールを保存</button>
-					</div>
-				</form>
-				<template id="ddk-anonymize-rule-template">
-					<tr class="ddk-anonymize-rule-row">
-						<td><input type="text" name="anonymize_rules[__INDEX__][hook]" value="" aria-label="フック名"></td>
-						<td><input type="text" name="anonymize_rules[__INDEX__][pattern]" value="" aria-label="フックパターン"></td>
-						<td><input type="text" name="anonymize_rules[__INDEX__][replace_pattern]" value="" aria-label="置換パターン"></td>
-						<td><input type="text" name="anonymize_rules[__INDEX__][replace_data]" value="" aria-label="置換データ"></td>
-						<td><label class="ddk-check"><input type="checkbox" name="anonymize_rules[__INDEX__][random]" value="1"><span class="screen-reader-text">ランダム</span></label></td>
-						<td><button type="button" class="button ddk-remove-anonymize-rule">削除</button></td>
-					</tr>
-				</template>
-			</div>
 		</div>
 		<?php
 	}

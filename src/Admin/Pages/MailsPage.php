@@ -60,7 +60,7 @@ class MailsPage extends Admin {
 		check_admin_referer( 'kaihatsu_room_send_test_mail' );
 
 		if ( ! MailCapture::is_enabled() ) {
-			self::store_error( 'テストメール捕捉設定が OFF のため捕捉できません。開発室設定の「テストメール捕捉設定」を ON にしてください。' );
+			self::store_error( 'メールトラップ設定が OFF のため捕捉できません。開発室設定の「メールトラップ設定」を ON にしてください。' );
 			self::redirect( 'kaihatsu-room-mails', array( 'ddk_error' => 1 ) );
 		}
 
@@ -168,16 +168,16 @@ class MailsPage extends Admin {
 		?>
 		<div class="wrap ddk-wrap">
 			<h1>メールトラップ <span class="ddk-count"><?php echo esc_html( number_format_i18n( $count ) ); ?> 件</span></h1>
-			<p class="ddk-lead">テストメール捕捉設定が ON のとき、wp_mail() の送信は <code>pre_wp_mail</code> フィルターで横取りされ、実際には送信されずに <code>wp-content/kaihatsu-room/email</code> へ .eml ファイルとして保存されます。</p>
+			<p class="ddk-lead">メールトラップ設定が ON のとき、wp_mail() の送信は <code>pre_wp_mail</code> フィルターで横取りされ、実際には送信されずに <code>wp-content/kaihatsu-room/email</code> へ .eml ファイルとして保存されます。</p>
 
 			<div class="ddk-card ddk-actions-card">
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form">
 					<input type="hidden" name="action" value="kaihatsu_room_send_test_mail">
 					<?php wp_nonce_field( 'kaihatsu_room_send_test_mail' ); ?>
-					<button type="submit" class="button" <?php disabled( ! $capture_enabled ); ?>>テストメールを捕捉</button>
+					<button type="submit" class="button" <?php disabled( ! $capture_enabled ); ?>>テストメールを送信</button>
 				</form>
 				<?php if ( ! $capture_enabled ) : ?>
-					<p class="description">テストメールを捕捉するには、開発室設定の「テストメール捕捉設定」を ON にして保存してください。</p>
+					<p class="description">テストメールを送信するには、開発室設定の「メールトラップ設定」を ON にして保存してください。</p>
 				<?php endif; ?>
 
 				<?php if ( $count > 0 ) : ?>
@@ -203,7 +203,7 @@ class MailsPage extends Admin {
 					<tbody>
 					<?php if ( empty( $mails ) ) : ?>
 						<tr>
-							<td colspan="5" class="ddk-empty">捕捉されたメールはまだありません。開発室設定の「テストメール捕捉設定」を ON にして「テストメールを捕捉」から試せます。</td>
+							<td colspan="5" class="ddk-empty">捕捉されたメールはまだありません。開発室設定の「メールトラップ設定」を ON にして「テストメールを送信」から試せます。</td>
 						</tr>
 					<?php else : ?>
 						<?php foreach ( $mails as $mail ) : ?>
@@ -317,18 +317,6 @@ class MailsPage extends Admin {
 						<tr><th scope="row">日時</th><td><?php echo esc_html( $mail->created_at ); ?></td></tr>
 						<tr><th scope="row">宛先</th><td><?php echo esc_html( implode( ', ', $to ) ); ?></td></tr>
 						<tr><th scope="row">件名</th><td><?php echo esc_html( '' !== $mail->subject ? $mail->subject : '(件名なし)' ); ?></td></tr>
-						<?php if ( ! empty( $headers ) ) : ?>
-							<tr>
-								<th scope="row">ヘッダー</th>
-								<td>
-									<ul class="ddk-plain-list">
-										<?php foreach ( $headers as $header ) : ?>
-											<li><code><?php echo esc_html( $header ); ?></code></li>
-										<?php endforeach; ?>
-									</ul>
-								</td>
-							</tr>
-						<?php endif; ?>
 						<?php if ( ! empty( $attachments ) ) : ?>
 							<tr>
 								<th scope="row">添付ファイル</th>
@@ -344,6 +332,16 @@ class MailsPage extends Admin {
 						<tr><th scope="row">本文サイズ</th><td><?php echo esc_html( size_format( strlen( (string) $mail->message ) ) ); ?></td></tr>
 					</tbody>
 				</table>
+				<?php if ( ! empty( $headers ) ) : ?>
+					<details class="ddk-mail-headers">
+						<summary>ヘッダー（<?php echo esc_html( (string) count( $headers ) ); ?>件）</summary>
+						<ul class="ddk-plain-list">
+							<?php foreach ( $headers as $header ) : ?>
+								<li><code><?php echo esc_html( $header ); ?></code></li>
+							<?php endforeach; ?>
+						</ul>
+					</details>
+				<?php endif; ?>
 				<p class="ddk-mail-actions">
 					<a class="button" href="<?php echo esc_url( $eml_url ); ?>">EML をダウンロード</a>
 					<a class="button ddk-button-danger" href="<?php echo esc_url( $del_url ); ?>" onclick="return confirm('このメールを削除しますか？');">このメールを削除</a>

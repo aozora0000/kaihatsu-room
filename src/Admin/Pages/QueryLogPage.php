@@ -63,7 +63,7 @@ class QueryLogPage extends Admin {
 	 *
 	 * @return mixed
 	 */
-	private static function get_query_log_payload() {
+	public static function get_query_log_payload() {
 		$data = QueryLogger::get_recent_queries();
 		$rows = $data['rows'];
 
@@ -116,6 +116,15 @@ class QueryLogPage extends Admin {
 			<h1>クエリログ</h1>
 			<p class="ddk-lead">SAVEQUERIES で記録された DB クエリを新しい順に表示します。<br>各ページの表示時に <code>$wpdb->queries</code> の内容をログファイルへ追記しています。</p>
 
+			<div class="ddk-card ddk-actions-card">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form" onsubmit="return confirm('クエリログをクリアしますか？');">
+					<input type="hidden" name="action" value="kaihatsu_room_clear_query_log">
+					<?php wp_nonce_field( 'kaihatsu_room_clear_query_log' ); ?>
+					<button type="submit" class="button ddk-button-danger">クエリログをクリア</button>
+				</form>
+				<p class="ddk-muted">ログファイル: <code><?php echo esc_html( Storage::get_query_log_path() ); ?></code></p>
+			</div>
+
 			<?php if ( ! $enabled ) : ?>
 				<div class="notice notice-warning">
 					<p>SAVEQUERIES が無効です。<a href="<?php echo esc_url( admin_url( 'admin.php?page=kaihatsu-room' ) ); ?>">設定</a>で有効にすると、次のリクエストからクエリが記録されます。</p>
@@ -132,15 +141,6 @@ class QueryLogPage extends Admin {
 				<p class="ddk-viewer__meta"><?php echo esc_html( $payload['meta'] ); ?></p>
 				<p class="ddk-viewer__checked">最終取得: <span class="ddk-checked-at"><?php echo esc_html( $payload['checked_at'] ); ?></span></p>
 				<div class="ddk-viewer__list"><?php echo $payload['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped while building the HTML. ?></div>
-			</div>
-
-			<div class="ddk-card ddk-actions-card">
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ddk-inline-form" onsubmit="return confirm('クエリログをクリアしますか？');">
-					<input type="hidden" name="action" value="kaihatsu_room_clear_query_log">
-					<?php wp_nonce_field( 'kaihatsu_room_clear_query_log' ); ?>
-					<button type="submit" class="button ddk-button-danger">クエリログをクリア</button>
-				</form>
-				<p class="ddk-muted">ログファイル: <code><?php echo esc_html( Storage::get_query_log_path() ); ?></code></p>
 			</div>
 		</div>
 		<?php

@@ -31,7 +31,6 @@ class WpConfig {
 		'WP_DEBUG_DISPLAY',
 		'WP_DEBUG_LOG',
 		'SAVEQUERIES',
-		'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS',
 	);
 
 	/**
@@ -64,9 +63,6 @@ class WpConfig {
 			'display_errors'   => self::is_display_errors_enabled(),
 			'WP_DEBUG_LOG'     => defined( 'WP_DEBUG_LOG' ) ? (bool) WP_DEBUG_LOG : false,
 			'SAVEQUERIES'      => defined( 'SAVEQUERIES' ) ? (bool) SAVEQUERIES : false,
-			'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' => defined( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' )
-				? (bool) KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS
-				: ! ( defined( 'WP_DEBUG' ) && WP_DEBUG ),
 		);
 	}
 
@@ -324,6 +320,8 @@ class WpConfig {
 				. substr( $content, $replacement['end'] );
 		}
 
+		$content = self::remove_legacy_debug_mode_checks( $content );
+
 		// Add missing settings in a managed block.
 		$missing = array();
 		foreach ( self::get_order() as $key ) {
@@ -345,7 +343,32 @@ class WpConfig {
 	 * @return string[]
 	 */
 	private static function get_order() {
-		return array( 'WP_DEBUG', 'WP_DEBUG_DISPLAY', 'display_errors', 'WP_DEBUG_LOG', 'SAVEQUERIES', 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' );
+		return array( 'WP_DEBUG', 'WP_DEBUG_DISPLAY', 'display_errors', 'WP_DEBUG_LOG', 'SAVEQUERIES' );
+	}
+
+	/**
+	 * Remove previous enable_wp_debug_mode_checks code and legacy constant.
+	 *
+	 * @param string $content wp-config.php content.
+	 * @return string
+	 */
+	private static function remove_legacy_debug_mode_checks( $content ) {
+		$content = preg_replace(
+			'/\/\* BEGIN kaihatsu-room enable_wp_debug_mode_checks \*\/.*?\/\* END kaihatsu-room enable_wp_debug_mode_checks \*\/\r?\n?/s',
+			'',
+			$content
+		);
+		$content = preg_replace(
+			"/^[ \t]*if \( defined\( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' \) \) \{\R.*?^[ \t]*\}\s*\R?/ms",
+			'',
+			$content
+		);
+		$content = preg_replace(
+			"/^[ \t]*define\(\s*['\"]KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS['\"]\s*,[^;]*\);[ \t]*\R?/mi",
+			'',
+			$content
+		);
+		return is_string( $content ) ? $content : '';
 	}
 
 	/**

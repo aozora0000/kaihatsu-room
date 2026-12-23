@@ -12,6 +12,7 @@ use KaihatsuRoom\Admin\Ajax\QueryLogAjax;
 use KaihatsuRoom\Admin\Pages\BackupsPage;
 use KaihatsuRoom\Admin\Pages\DbPage;
 use KaihatsuRoom\Admin\Pages\DebugLogPage;
+use KaihatsuRoom\Admin\Pages\ErrorReportingPage;
 use KaihatsuRoom\Admin\Pages\LoginLogPage;
 use KaihatsuRoom\Admin\Pages\MailsPage;
 use KaihatsuRoom\Admin\Pages\QueryLogPage;
@@ -44,6 +45,7 @@ class Admin {
 
 		add_action( 'admin_post_kaihatsu_room_save_settings', array( SettingsPage::class, 'handle_save_settings' ) );
 		add_action( 'admin_post_kaihatsu_room_save_php_ini', array( SettingsPage::class, 'handle_save_php_ini' ) );
+		add_action( 'admin_post_kaihatsu_room_save_error_reporting', array( ErrorReportingPage::class, 'handle_save_error_reporting' ) );
 		add_action( 'admin_post_kaihatsu_room_restore_wp_config', array( SettingsPage::class, 'handle_restore_wp_config' ) );
 		add_action( 'admin_post_kaihatsu_room_restore_php_ini', array( SettingsPage::class, 'handle_restore_php_ini' ) );
 		add_action( 'admin_post_kaihatsu_room_clean_data_dir', array( SettingsPage::class, 'handle_clean_data_dir' ) );
@@ -98,6 +100,7 @@ class Admin {
 
 		$submenus = array(
 			array( '設定', '設定', 'kaihatsu-room', array( SettingsPage::class, 'render_settings_page' ) ),
+			array( 'エラー報告設定', 'エラー報告設定', ErrorReportingPage::SLUG, array( ErrorReportingPage::class, 'render_error_reporting_page' ) ),
 			array( 'メールトラップ', 'メールトラップ', 'kaihatsu-room-mails', array( MailsPage::class, 'render_mails_page' ) ),
 			array( 'デバッグログ', 'デバッグログ', 'kaihatsu-room-debug-log', array( DebugLogPage::class, 'render_debug_log_page' ) ),
 			array( 'クエリログ', 'クエリログ', 'kaihatsu-room-query-log', array( QueryLogPage::class, 'render_query_log_page' ) ),
@@ -232,17 +235,18 @@ class Admin {
 		$code = sanitize_key( wp_unslash( $_GET['ddk_notice'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$map  = array(
 			'settings_saved'             => array( 'success', 'wp-config.php を更新しました。変更は次のリクエストから有効になります。' ),
+			'error_reporting_saved'      => array( 'success', 'エラー報告設定を保存しました。' ),
 			'version_check_available'    => array( 'success', '新しいバージョンが利用可能です。' ),
 			'version_check_uptodate'     => array( 'success', '最新バージョンを使用しています。' ),
 			'version_check_incompatible' => array( 'warning', '最新バージョンはこの環境と互換性がありません。' ),
 			'php_ini_saved'              => array( 'success', 'PHP 実行設定を更新しました。変更は次のリクエストから有効になります。' ),
 			'wp_config_restored'         => array( 'success', 'wp-config.php を復旧しました。' ),
 			'php_ini_restored'           => array( 'success', 'PHP 実行設定を復旧しました。' ),
-			'mail_capture_saved'         => array( 'success', 'テストメール捕捉設定を保存しました。' ),
+			'mail_capture_saved'         => array( 'success', 'メールトラップ設定を保存しました。' ),
 			'test_login_saved'           => array( 'success', 'テスト用パスワードログイン設定を保存しました。' ),
 			'mail_deleted'               => array( 'success', 'メールを削除しました。' ),
 			'mails_cleared'              => array( 'success', '捕捉済みメールをすべて削除しました。' ),
-			'test_mail_sent'             => array( 'success', 'テストメールを捕捉しました（実際の送信は行われていません）。' ),
+			'test_mail_sent'             => array( 'success', 'テストメールを送信しました（実際の送信は行われていません）。' ),
 			'test_mail_failed'           => array( 'error', 'テストメールの捕捉に失敗しました。' ),
 			'debug_log_cleared'          => array( 'success', 'デバッグログをクリアしました。' ),
 			'debug_log_test_written'     => array( 'success', 'テストログを出力しました。' ),

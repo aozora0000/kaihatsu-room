@@ -18,6 +18,7 @@ class PluginTest extends WP_UnitTestCase {
 			'KaihatsuRoom\\Admin\\Pages\\SettingsPage',
 			'KaihatsuRoom\\Admin\\Pages\\MailsPage',
 			'KaihatsuRoom\\Admin\\Pages\\DebugLogPage',
+			'KaihatsuRoom\\Admin\\Pages\\ErrorReportingPage',
 			'KaihatsuRoom\\Admin\\Pages\\QueryLogPage',
 			'KaihatsuRoom\\Admin\\Pages\\LoginLogPage',
 			'KaihatsuRoom\\Admin\\Pages\\BackupsPage',
@@ -27,6 +28,7 @@ class PluginTest extends WP_UnitTestCase {
 			'KaihatsuRoom\\Auth\\TestLogin',
 			'KaihatsuRoom\\Backup\\Backup',
 			'KaihatsuRoom\\Cli\\Cli',
+			'KaihatsuRoom\\Config\\ErrorReporting',
 			'KaihatsuRoom\\Config\\PhpIni',
 			'KaihatsuRoom\\Config\\WpConfig',
 			'KaihatsuRoom\\Database\\DbAnonymizer',
@@ -75,7 +77,7 @@ class PluginTest extends WP_UnitTestCase {
 	public function test_wp_config_reader_returns_state_keys() {
 		$this->assertFileExists( WpConfig::get_path() );
 		$state = WpConfig::get_state();
-		foreach ( array( 'WP_DEBUG', 'WP_DEBUG_DISPLAY', 'display_errors', 'WP_DEBUG_LOG', 'SAVEQUERIES', 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS' ) as $key ) {
+		foreach ( array( 'WP_DEBUG', 'WP_DEBUG_DISPLAY', 'display_errors', 'WP_DEBUG_LOG', 'SAVEQUERIES' ) as $key ) {
 			$this->assertArrayHasKey( $key, $state );
 			$this->assertIsBool( $state[ $key ] );
 		}

@@ -8,6 +8,7 @@
 namespace KaihatsuRoom\Admin\Ajax;
 
 use KaihatsuRoom\Admin\Admin;
+use KaihatsuRoom\Admin\Pages\QueryLogPage;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -28,6 +29,6 @@ class QueryLogAjax extends Admin {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			wp_send_json_error( array( 'message' => '権限がありません。' ), 403 );
 		}
-		wp_send_json_success( self::get_query_log_payload() );
+		wp_send_json_success( QueryLogPage::get_query_log_payload() );
 	}
 }

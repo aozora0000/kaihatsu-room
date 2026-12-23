@@ -10,12 +10,13 @@ namespace KaihatsuRoom\Tests;
 use KaihatsuRoom\Admin\Pages\BackupsPage;
 use KaihatsuRoom\Admin\Pages\DbPage;
 use KaihatsuRoom\Admin\Pages\DebugLogPage;
+use KaihatsuRoom\Admin\Pages\ErrorReportingPage;
 use KaihatsuRoom\Admin\Pages\LoginLogPage;
 use KaihatsuRoom\Admin\Pages\MailsPage;
 use KaihatsuRoom\Admin\Pages\QueryLogPage;
 use KaihatsuRoom\Admin\Pages\SettingsPage;
 use KaihatsuRoom\Backup\Backup;
-use KaihatsuRoom\Config\PhpIni;
+use KaihatsuRoom\Config\ErrorReporting;
 use KaihatsuRoom\Database\DbAnonymizer;
 use KaihatsuRoom\Database\DbDump;
 use KaihatsuRoom\Mail\MailCapture;
@@ -79,7 +80,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$html = $this->render( array( SettingsPage::class, 'render_settings_page' ) );
 
 		$this->assertStringContainsString( '開発室 (kaihatsu-room) 設定', $html );
-		$this->assertStringContainsString( 'テストメール捕捉設定', $html );
+		$this->assertStringContainsString( 'メールトラップ設定', $html );
 		$this->assertStringContainsString( 'ddk-mail-capture-form', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_save_mail_capture', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_mail_capture_nonce', $html );
@@ -120,39 +121,9 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'ddk-upload-max-filesize', $html );
 		$this->assertStringContainsString( 'ddk-max-execution-time', $html );
 		$this->assertStringContainsString( 'ddk-max-input-time', $html );
-		$this->assertStringContainsString( 'ddk-error-reporting-builder', $html );
-		$this->assertStringContainsString( 'ddk-error-reporting-preset', $html );
-		$this->assertStringContainsString( 'id="ddk-error-reporting"', $html );
-		$this->assertStringContainsString( 'name="error_reporting"', $html );
-		$this->assertStringContainsString( 'ddk-error-reporting-int', $html );
-		$this->assertStringContainsString( 'ddk-error-reporting-code', $html );
-		$this->assertStringContainsString( 'ddk-error-reporting-error', $html );
-		$this->assertStringContainsString( 'data-expression="E_ALL"', $html );
-		$this->assertStringContainsString( 'data-expression="E_ALL &amp; ~E_NOTICE &amp; ~E_DEPRECATED"', $html );
-		$this->assertStringContainsString( 'data-expression="E_WARNING | E_DEPRECATED"', $html );
-		$this->assertStringContainsString( 'data-expression="E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR"', $html );
-		$this->assertStringContainsString( 'data-expression="E_ALL ^ E_NOTICE"', $html );
-		$this->assertStringContainsString( 'data-expression="error_reporting() &amp; ~E_WARNING"', $html );
-		$this->assertStringContainsString( '開発環境：すべて出力（PHP 8.0以降のデフォルト）', $html );
-		$this->assertStringContainsString( '致命的エラー系のみ抽出（Fatal / Parse / Core / Compile）', $html );
-		$this->assertStringContainsString( 'ddk-error-reporting-constant', $html );
-		$this->assertSame( 15, substr_count( $html, 'class="ddk-error-reporting-constant"' ) );
-		$this->assertStringContainsString( 'E_ERROR（1）', $html );
-		$this->assertStringContainsString( '致命的な実行時エラー（スクリプト実行停止）', $html );
-		$this->assertStringContainsString( 'E_DEPRECATED（8192）', $html );
-		$this->assertStringContainsString( '非推奨機能の警告', $html );
-		$this->assertStringContainsString( 'ddk-error-operator', $html );
-		$this->assertStringContainsString( 'data-operator="&amp;"', $html );
-		$this->assertStringContainsString( 'data-operator="^"', $html );
-		$this->assertStringContainsString( 'XOR', $html );
-		$this->assertStringContainsString( '開き括弧', $html );
-		$state    = PhpIni::get_state();
-		$expected = PhpIni::error_reporting_expression( (int) $state['values']['error_reporting'] );
-		$this->assertStringContainsString( 'value="' . esc_attr( $expected ) . '"', $html );
+		$this->assertStringNotContainsString( 'ddk-error-reporting-builder', $html );
+		$this->assertStringNotContainsString( 'wp_debug_modeのスルー', $html );
 		$this->assertStringContainsString( 'ddk-display-errors', $html );
-		$this->assertStringContainsString( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS', $html );
-		$this->assertStringContainsString( 'kaihatsu_room_enable_wp_debug_mode_checks', $html );
-		$this->assertStringContainsString( 'enable_wp_debug_mode_checks', $html );
 		$this->assertStringContainsString( 'ddk-display-startup-errors', $html );
 		$this->assertStringContainsString( 'ddk-log-errors', $html );
 
@@ -187,6 +158,35 @@ class AdminPagesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test error reporting page renders the preset/checkbox builder and save form.
+	 */
+	public function test_error_reporting_page_renders_builder_and_save_form() {
+		$html = $this->render( array( ErrorReportingPage::class, 'render_error_reporting_page' ) );
+		$this->assertStringContainsString( 'エラー報告設定', $html );
+		$this->assertStringContainsString( 'kaihatsu_room_save_error_reporting', $html );
+		$this->assertStringContainsString( 'kaihatsu_room_error_reporting_nonce', $html );
+		$this->assertStringContainsString( 'ddk-error-reporting-builder', $html );
+		$this->assertStringContainsString( 'ddk-error-reporting-preset', $html );
+		$this->assertStringContainsString( 'name="error_reporting"', $html );
+		$this->assertStringContainsString( 'ddk-error-reporting-int', $html );
+		$this->assertStringContainsString( 'ddk-error-reporting-code', $html );
+		$this->assertStringContainsString( 'data-expression="E_ALL &amp; ~E_NOTICE &amp; ~E_DEPRECATED"', $html );
+		$this->assertStringContainsString( 'data-expression="error_reporting() &amp; ~E_WARNING"', $html );
+		$this->assertStringContainsString( '致命的エラー系のみ抽出（Fatal / Parse / Core / Compile）', $html );
+		$this->assertSame( 15, substr_count( $html, 'class="ddk-error-reporting-constant"' ) );
+		$this->assertStringContainsString( 'E_ERROR（1）', $html );
+		$this->assertStringContainsString( '致命的な実行時エラー（スクリプト実行停止）', $html );
+		$this->assertStringContainsString( 'E_DEPRECATED（8192）', $html );
+		$this->assertStringContainsString( 'ddk-error-operator', $html );
+		$this->assertStringContainsString( 'data-operator="&amp;"', $html );
+		$this->assertStringContainsString( 'XOR', $html );
+		$expected = ErrorReporting::error_reporting_expression( ErrorReporting::get_current_mask() );
+		$this->assertStringContainsString( 'value="' . esc_attr( $expected ) . '"', $html );
+		$this->assertStringContainsString( 'エラー報告設定を保存', $html );
+		$this->assertStringNotContainsString( 'button-primary', $html );
+	}
+
+	/**
 	 * Test mails page no longer has capture setting form and disables test mail when OFF.
 	 */
 	public function test_mails_page_has_no_capture_form_and_disables_test_when_off() {
@@ -196,7 +196,7 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'kaihatsu_room_save_mail_capture', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_send_test_mail', $html );
 		$this->assertStringContainsString( "disabled='disabled'", $html );
-		$this->assertStringContainsString( '開発室設定の「テストメール捕捉設定」', $html );
+		$this->assertStringContainsString( '開発室設定の「メールトラップ設定」', $html );
 	}
 
 	/**
@@ -250,6 +250,10 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<iframe class="ddk-mail-preview" sandbox=""', $html );
 		$this->assertStringContainsString( 'EML をダウンロード', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_export_mail', $html );
+		$this->assertStringContainsString( '<details class="ddk-mail-headers">', $html );
+		$this->assertStringContainsString( '<summary>ヘッダー（', $html );
+		$this->assertStringContainsString( '件）</summary>', $html );
+		$this->assertStringContainsString( 'Content-Type: text/html; charset=UTF-8', $html );
 		$this->assertStringContainsString( $mails[0]->id, $html );
 		$this->assertStringNotContainsString( 'button-primary', $html );
 	}
@@ -265,7 +269,25 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'ddk-interval', $html );
 		$this->assertStringContainsString( '更新', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_clear_query_log', $html );
+		$this->assertStringContainsString( 'ddk-actions-card', $html );
+		$this->assertLessThan( strpos( $html, 'data-ddk-viewer="query"' ), strpos( $html, 'ddk-actions-card' ) );
 		$this->assertStringNotContainsString( 'button-primary', $html );
+	}
+
+	/**
+	 * Test log payload methods used by AJAX endpoints are publicly callable.
+	 */
+	public function test_log_payload_methods_are_publicly_callable() {
+		$debug = DebugLogPage::get_debug_log_payload();
+		$this->assertIsArray( $debug );
+		foreach ( array( 'signature', 'html', 'meta', 'checked_at' ) as $key ) {
+			$this->assertArrayHasKey( $key, $debug );
+		}
+		$query = QueryLogPage::get_query_log_payload();
+		$this->assertIsArray( $query );
+		foreach ( array( 'signature', 'html', 'meta', 'checked_at' ) as $key ) {
+			$this->assertArrayHasKey( $key, $query );
+		}
 	}
 
 	/**
@@ -282,6 +304,8 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'kaihatsu_room_download_debug_log', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_clear_debug_log', $html );
 		$this->assertStringContainsString( 'ddk-button-danger', $html );
+		$this->assertStringContainsString( 'ddk-actions-card', $html );
+		$this->assertLessThan( strpos( $html, 'data-ddk-viewer="debug"' ), strpos( $html, 'ddk-actions-card' ) );
 		$this->assertStringNotContainsString( 'button-primary', $html );
 	}
 
@@ -330,6 +354,10 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertDoesNotMatchRegularExpression( '/name="(?:dump_anonymize|restore_anonymize|restore_saved_anonymize)"[^>]*checked/', $html );
 		$this->assertStringContainsString( '無害化ルール設定', $html );
 		$this->assertStringContainsString( 'ddk-db-anonymize-rules-card', $html );
+		$this->assertStringContainsString( '<details class="ddk-anonymize-accordion">', $html );
+		$this->assertStringContainsString( '<summary>無害化ルール設定</summary>', $html );
+		$this->assertLessThan( strpos( $html, 'ddk-db-dump-list' ), strpos( $html, 'ddk-db-anonymize-rules-card' ) );
+		$this->assertLessThan( strpos( $html, 'ddk-db-anonymize-rules-card' ), strpos( $html, 'ddk-db-dump-form' ) );
 		$this->assertStringContainsString( 'kaihatsu_room_save_anonymize_rules', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_anonymize_rules_nonce', $html );
 		$this->assertStringContainsString( 'anonymize_rules[0][hook]', $html );
@@ -397,6 +425,8 @@ class AdminPagesTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'kaihatsu_room_clear_test_login_log', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_clear_test_login_log', $html );
 		$this->assertStringContainsString( 'ログをクリア', $html );
+		$this->assertStringContainsString( 'ddk-actions-card', $html );
+		$this->assertLessThan( strpos( $html, 'ddk-table-card' ), strpos( $html, 'ddk-actions-card' ) );
 		$this->assertStringNotContainsString( 'button-primary', $html );
 		// Newest entry is displayed first.
 		$this->assertLessThan( strpos( $html, 'alice' ), strpos( $html, 'bob' ) );
