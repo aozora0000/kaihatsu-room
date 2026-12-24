@@ -71,9 +71,8 @@ class SettingsPageTest extends AdminPageTestCase {
 		$this->assertStringNotContainsString( 'ddk-display-errors', $html );
 		$this->assertStringContainsString( 'ddk-display-startup-errors', $html );
 		$this->assertStringContainsString( 'ddk-log-errors', $html );
-		$this->assertStringContainsString( 'kaihatsu_room_wp_debug_mode_stop', $html );
-		$this->assertStringContainsString( 'wp_debug_modeの停止', $html );
-		$this->assertStringContainsString( 'enable_wp_debug_mode_checks', $html );
+		$this->assertStringNotContainsString( 'kaihatsu_room_wp_debug_mode_stop', $html );
+		$this->assertStringNotContainsString( 'wp_debug_modeの停止', $html );
 
 		$this->assertStringContainsString( '環境情報', $html );
 		$this->assertStringContainsString( PHP_VERSION, $html );

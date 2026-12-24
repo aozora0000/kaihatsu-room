@@ -39,7 +39,6 @@ class SettingsPage extends Admin {
 			'WP_DEBUG_DISPLAY' => ! empty( $_POST['wp_debug_display'] ),
 			'WP_DEBUG_LOG'     => ! empty( $_POST['wp_debug_log'] ),
 			'SAVEQUERIES'      => ! empty( $_POST['savequeries'] ),
-			'enable_wp_debug_mode_checks' => empty( $_POST['kaihatsu_room_wp_debug_mode_stop'] ),
 		);
 
 		$result = WpConfig::update( $values );
@@ -345,9 +344,9 @@ class SettingsPage extends Admin {
 				'key'   => 'wp_debug_log',
 				'name'  => 'WP_DEBUG_LOG',
 				'value' => $state['WP_DEBUG_LOG'],
-				'code'  => "define( 'WP_DEBUG_LOG', " . ( $state['WP_DEBUG_LOG'] ? "__DIR__ . '/wp-content/kaihatsu-room/debug.log'" : 'false' ) . ' );',
+				'code'  => "define( 'WP_DEBUG_LOG', " . ( $state['WP_DEBUG_LOG'] ? "__DIR__ . '/wp-content/kaihatsu-room/debug.log'" : 'false' ) . ' );' . ( $state['WP_DEBUG_LOG'] ? " ini_set( 'log_errors', '1' ); ini_set( 'error_log', __DIR__ . '/wp-content/kaihatsu-room/debug.log' );" : '' ),
 				'label' => 'デバッグログ出力',
-				'desc'  => 'エラーログを wp-content/kaihatsu-room/debug.log へ出力します。デバッグログ画面で閲覧できます。',
+				'desc'  => 'エラーログを wp-content/kaihatsu-room/debug.log へ出力します。ON にすると log_errors を有効にし、error_log の出力先も同じパスに設定します。デバッグログ画面で閲覧できます。',
 			),
 			array(
 				'key'   => 'savequeries',
@@ -356,14 +355,6 @@ class SettingsPage extends Admin {
 				'code'  => "define( 'SAVEQUERIES', " . ( $state['SAVEQUERIES'] ? 'true' : 'false' ) . ' );',
 				'label' => 'クエリ保存',
 				'desc'  => '実行された DB クエリを保存します。クエリログ画面で新しい順に確認できます。',
-			),
-			array(
-				'key'   => 'kaihatsu_room_wp_debug_mode_stop',
-				'name'  => 'wp_debug_modeの停止',
-				'value' => ! $state['enable_wp_debug_mode_checks'],
-				'code'  => '$GLOBALS[\'wp_filter\'][\'enable_wp_debug_mode_checks\'][10][] = array( \'accepted_args\' => 0, \'function\' => function () { return ' . ( $state['enable_wp_debug_mode_checks'] ? 'true' : 'false' ) . '; } );',
-				'label' => 'WordPress デバッグモードチェックを停止',
-				'desc'  => 'ON にすると wp-config.php に enable_wp_debug_mode_checks フックを書き込み、wp_debug_mode() による error_reporting / display_errors の上書きをスキップします。OFF の場合は WordPress 標準の wp_debug_mode() を実行します。',
 			),
 		);
 

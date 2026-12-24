@@ -106,7 +106,6 @@ class WpConfigTest extends WP_UnitTestCase {
 			'WP_DEBUG_DISPLAY' => false,
 			'WP_DEBUG_LOG'     => true,
 			'SAVEQUERIES'      => true,
-			'enable_wp_debug_mode_checks' => true,
 		);
 		$this->assertTrue( WpConfig::update( $values ) );
 
@@ -115,13 +114,16 @@ class WpConfigTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( "/define\\(\\s*'WP_DEBUG',\\s*true\\s*\\);/", $content );
 		$this->assertStringNotContainsString( "ini_set( 'display_errors'", $content );
 		$this->assertStringContainsString( "define( 'WP_DEBUG_LOG', __DIR__ . '/wp-content/kaihatsu-room/debug.log' );", $content );
+		$this->assertStringContainsString( "ini_set( 'log_errors', '1' );", $content );
+		$this->assertStringContainsString( "ini_set( 'error_log', __DIR__ . '/wp-content/kaihatsu-room/debug.log' );", $content );
 		$this->assertStringContainsString( WpConfig::MARKER_BEGIN, $content );
 		$this->assertStringContainsString( "define( 'WP_DEBUG_DISPLAY', false );", $content );
 		$this->assertStringContainsString( "define( 'SAVEQUERIES', true );", $content );
 		$this->assertStringNotContainsString( 'KAIHATSU_ROOM_ENABLE_WP_DEBUG_MODE_CHECKS', $content );
 		$this->assertStringContainsString( '/* BEGIN kaihatsu-room enable_wp_debug_mode_checks */', $content );
 		$this->assertStringContainsString( "\$GLOBALS['wp_filter']['enable_wp_debug_mode_checks'][10][] = array(", $content );
-		$this->assertSame( 1, substr_count( $content, 'return true;' ) );
+		$this->assertSame( 1, substr_count( $content, 'return false; // 標準の wp_debug_mode() の上書きをスキップ' ) );
+		$this->assertSame( 0, substr_count( $content, 'return true;' ) );
 		$this->assertFileExists( $backup );
 		$this->assertSame( $original, file_get_contents( $backup ) );
 
@@ -194,6 +196,8 @@ class WpConfigTest extends WP_UnitTestCase {
 		$content = file_get_contents( $path );
 		$this->assertStringContainsString( 'define( "WP_DEBUG", true );', $content );
 		$this->assertStringContainsString( 'define( "WP_DEBUG_LOG", __DIR__ . \'/wp-content/kaihatsu-room/debug.log\' );', $content );
+		$this->assertStringContainsString( "ini_set( 'log_errors', '1' );", $content );
+		$this->assertStringContainsString( "ini_set( 'error_log', __DIR__ . '/wp-content/kaihatsu-room/debug.log' );", $content );
 		$this->assertStringContainsString( "\$obj->define( 'SAVEQUERIES', true );", $content );
 		$this->assertStringContainsString( "SomeClass::define( 'WP_DEBUG_DISPLAY', true );", $content );
 		$this->assertStringContainsString( WpConfig::MARKER_BEGIN, $content );

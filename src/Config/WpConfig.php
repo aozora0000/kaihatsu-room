@@ -109,6 +109,8 @@ class WpConfig {
 		foreach ( array_merge( self::CONSTANTS, array( 'enable_wp_debug_mode_checks' ) ) as $key ) {
 			$normalized[ $key ] = ! empty( $values[ $key ] );
 		}
+		// Stop wp_debug_mode() automatically when WP_DEBUG is enabled.
+		$normalized['enable_wp_debug_mode_checks'] = empty( $normalized['WP_DEBUG'] );
 
 		$new_content = self::apply_values( $content, $normalized );
 
@@ -295,6 +297,31 @@ class WpConfig {
 			);
 		}
 
+		// Sync ini_set( 'log_errors', '1' ) and ini_set( 'error_log', path ) when WP_DEBUG_LOG is enabled.
+		if ( ! empty( $values['WP_DEBUG_LOG'] ) ) {
+			foreach ( self::scan_calls( $content, 'ini_set' ) as $call ) {
+				if ( count( $call['args'] ) < 2 || empty( $call['args'][0] ) || empty( $call['args'][1] ) ) {
+					continue;
+				}
+				$name = self::decode_string_literal( $call['args'][0]['text'] );
+				if ( 'error_log' === $name ) {
+					$found['error_log'] = true;
+					$replacements[]     = array(
+						'start' => $call['args'][1]['start'],
+						'end'   => $call['args'][1]['end'],
+						'text'  => self::debug_log_expression(),
+					);
+				} elseif ( 'log_errors' === $name ) {
+					$found['log_errors'] = true;
+					$replacements[]      = array(
+						'start' => $call['args'][1]['start'],
+						'end'   => $call['args'][1]['end'],
+						'text'  => "'1'",
+					);
+				}
+			}
+		}
+
 		// Apply replacements from the end so offsets remain valid.
 		usort(
 			$replacements,
@@ -309,6 +336,9 @@ class WpConfig {
 		}
 
 		$content = self::remove_legacy_display_errors( $content );
+		if ( empty( $values['WP_DEBUG_LOG'] ) ) {
+			$content = self::remove_managed_log_settings( $content );
+		}
 		$content = self::remove_legacy_debug_mode_checks( $content );
 
 		// Add missing settings in a managed block.
@@ -316,6 +346,14 @@ class WpConfig {
 		foreach ( self::get_order() as $key ) {
 			if ( empty( $found[ $key ] ) ) {
 				$missing[] = self::format_line( $key, $values[ $key ] );
+			}
+		}
+		if ( ! empty( $values['WP_DEBUG_LOG'] ) ) {
+			if ( empty( $found['log_errors'] ) ) {
+				$missing[] = "ini_set( 'log_errors', '1' );";
+			}
+			if ( empty( $found['error_log'] ) ) {
+				$missing[] = "ini_set( 'error_log', " . self::debug_log_expression() . ' );';
 			}
 		}
 		$missing = array_merge( $missing, self::debug_mode_checks_filter_code( ! empty( $values['enable_wp_debug_mode_checks'] ) ) );
@@ -354,6 +392,26 @@ class WpConfig {
 			"\t);",
 			'/* END kaihatsu-room enable_wp_debug_mode_checks */',
 		);
+	}
+
+	/**
+	 * Remove plugin-managed error_log and log_errors ini_set statements.
+	 *
+	 * @param string $content wp-config.php content.
+	 * @return string
+	 */
+	private static function remove_managed_log_settings( $content ) {
+		$content = preg_replace(
+			"/^[ \t]*ini_set\(\s*['\"]error_log['\"]\s*,\s*__DIR__\s*\.\s*['\"]\/wp-content\/kaihatsu-room\/debug\.log['\"]\s*\);[ \t]*\r?\n?/mi",
+			'',
+			$content
+		);
+		$content = preg_replace(
+			"/^[ \t]*ini_set\(\s*['\"]log_errors['\"]\s*,\s*['\"]1['\"]\s*\);[ \t]*\r?\n?/mi",
+			'',
+			$content
+		);
+		return is_string( $content ) ? $content : '';
 	}
 
 	/**
