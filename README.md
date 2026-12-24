@@ -106,7 +106,7 @@ git push origin vX.Y.Z
 画面: `wp-admin/admin.php?page=kaihatsu-room-debug-log`
 
 - デバッグログの保存先は `wp-content/kaihatsu-room/debug.log` です（設定画面から `WP_DEBUG_LOG` を有効にすると `wp-config.php` にこのパスが書き込まれます）。
-- `WP_DEBUG_LOG` の内容を新しい順に表示し、AJAX で自動更新（既定 10 秒、5 / 10 / 30 / 60 秒）。
+- `WP_DEBUG_LOG` の内容を新しい順に表示し、AJAX で自動更新（既定 OFF、ON 時は 10 秒・5 / 10 / 30 / 60 秒）。
 - ログ表示エリアは管理画面の横幅いっぱいに表示します。
 - `テストログを出力` ボタンでログへ 1 行追記できます。
 - `デバッグログをダウンロード` で `debug.log` を取得、`デバッグログをクリア` で空にできます。

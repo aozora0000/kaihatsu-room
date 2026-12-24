@@ -32,6 +32,7 @@ class DebugLogPageTest extends AdminPageTestCase {
 
 		$this->assertStringContainsString( 'data-ddk-viewer="debug"', $html );
 		$this->assertStringContainsString( 'ddk-auto-refresh', $html );
+		$this->assertStringNotContainsString( 'class="ddk-auto-refresh" checked', $html );
 		$this->assertStringContainsString( 'value="10000" selected', $html );
 		$this->assertStringContainsString( 'kaihatsu_room_write_test_log', $html );
 		$this->assertStringContainsString( 'テストログを出力', $html );

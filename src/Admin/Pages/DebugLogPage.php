@@ -195,7 +195,7 @@ class DebugLogPage extends Admin {
 			<div class="ddk-card ddk-viewer" data-ddk-viewer="debug" data-signature="<?php echo esc_attr( $payload['signature'] ); ?>">
 				<div class="ddk-viewer__toolbar">
 					<div class="ddk-viewer__controls">
-						<label class="ddk-check"><input type="checkbox" class="ddk-auto-refresh" checked> 自動更新</label>
+						<label class="ddk-check"><input type="checkbox" class="ddk-auto-refresh"> 自動更新</label>
 						<select class="ddk-interval" aria-label="更新間隔">
 							<option value="5000">5 秒</option>
 							<option value="10000" selected>10 秒</option>
