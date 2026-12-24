@@ -5,7 +5,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom\Tests;
+namespace KaihatsuRoom\Tests\Functional\Mail;
 
 use KaihatsuRoom\Mail\MailCapture;
 use WP_UnitTestCase;

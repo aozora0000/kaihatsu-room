@@ -5,7 +5,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom\Tests;
+namespace KaihatsuRoom\Tests\Functional\Auth;
 
 use KaihatsuRoom\Support\Storage;
 use KaihatsuRoom\Auth\TestLogin;

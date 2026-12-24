@@ -180,25 +180,18 @@ npm run test:env:destroy
 │   └── admin.js                   # 自動更新、スイッチ表示、Select2 風 UI、解凍/アップロード確認
 └── tests/
     ├── bootstrap.php              # WordPress テストスイート用ブートストラップ
-    ├── Unit/ReleaseResolverTest.php
-    ├── Unit/ZipIgnoreTest.php     # .zipignore マッチングの Unit テスト
-    ├── Unit/ZipStreamTest.php     # WordPress 非依存の Unit テスト
-    └── Functional/                # WordPress 統合の Functional テスト
-        ├── AdminPagesTest.php
-        ├── BackupTest.php
-        ├── DatabaseDumpTest.php
-        ├── DbAnonymizerTest.php
-        ├── DbRestoreTest.php
-        ├── MailCaptureTest.php
-        ├── PackageVerifierTest.php
-        ├── PhpIniTest.php
-        ├── PluginTest.php
-        ├── QueryLoggerTest.php
-        ├── ReleaseRepositoryTest.php
-        ├── StorageTest.php
-        ├── TestLoginTest.php
-        ├── UpdaterTest.php
-        └── WpConfigTest.php
+    ├── Unit/                      # src の名前空間に対応（Support / Update）
+    └── Functional/                # src の名前空間に対応
+        ├── Admin/Pages/           # 管理画面ページごとの表示テスト + 共通基底
+        ├── Auth/
+        ├── Backup/
+        ├── Config/
+        ├── Database/
+        ├── Log/
+        ├── Mail/
+        ├── Support/
+        ├── Update/
+        └── PluginTest.php
 ```
 
 ## 開発時のルール

@@ -5,7 +5,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom\Tests;
+namespace KaihatsuRoom\Tests\Functional\Support;
 
 use KaihatsuRoom\Support\Storage;
 use WP_UnitTestCase;

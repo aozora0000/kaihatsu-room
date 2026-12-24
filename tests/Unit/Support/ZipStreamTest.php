@@ -5,7 +5,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom\Tests;
+namespace KaihatsuRoom\Tests\Unit\Support;
 
 use KaihatsuRoom\Support\ZipReader;
 use KaihatsuRoom\Support\ZipStream;

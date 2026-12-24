@@ -5,7 +5,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom\Tests;
+namespace KaihatsuRoom\Tests\Functional\Log;
 
 use KaihatsuRoom\Log\QueryLogger;
 use KaihatsuRoom\Support\Storage;

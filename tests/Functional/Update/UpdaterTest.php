@@ -5,7 +5,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom\Tests;
+namespace KaihatsuRoom\Tests\Functional\Update;
 
 use KaihatsuRoom\Update\ReleaseRepository;
 use KaihatsuRoom\Update\Updater;

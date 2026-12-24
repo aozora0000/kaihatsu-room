@@ -210,8 +210,8 @@ npm run test:env:stop
 npm run test:env:destroy
 ```
 
-- `tests/Unit/`: WordPress に依存しない Unit テスト（`ReleaseResolverTest`, `ZipIgnoreTest`, `ZipStreamTest`）
-- `tests/Functional/`: WordPress 統合の Functional テスト（`AdminPagesTest`, `BackupTest`, `DatabaseDumpTest`, `DbAnonymizerTest`, `DbRestoreTest`, `MailCaptureTest`, `PackageVerifierTest`, `PhpIniTest`, `PluginTest`, `QueryLoggerTest`, `ReleaseRepositoryTest`, `StorageTest`, `TestLoginTest`, `UpdaterTest`, `WpConfigTest`）
+- `tests/Unit/`: WordPress に依存しない Unit テスト（`Support/`・`Update/` を src の名前空間に対応）
+- `tests/Functional/`: WordPress 統合の Functional テスト（`Admin/Pages/` のページ別テスト、`Auth/`・`Backup/`・`Config/`・`Database/`・`Log/`・`Mail/`・`Support/`・`Update/` に分割）
 
 ## ファイル構成
 
@@ -282,25 +282,18 @@ npm run test:env:destroy
 │   └── admin.js                   # 自動更新、スイッチ表示、Select2 風 UI、解凍/アップロード確認
 └── tests/
     ├── bootstrap.php              # WordPress テストスイート用ブートストラップ
-    ├── Unit/ReleaseResolverTest.php
-    ├── Unit/ZipIgnoreTest.php     # .zipignore マッチングの Unit テスト
-    ├── Unit/ZipStreamTest.php     # WordPress 非依存の Unit テスト
-    └── Functional/                # WordPress 統合の Functional テスト
-        ├── AdminPagesTest.php
-        ├── BackupTest.php
-        ├── DatabaseDumpTest.php
-        ├── DbAnonymizerTest.php
-        ├── DbRestoreTest.php
-        ├── MailCaptureTest.php
-        ├── PackageVerifierTest.php
-        ├── PhpIniTest.php
-        ├── PluginTest.php
-        ├── QueryLoggerTest.php
-        ├── ReleaseRepositoryTest.php
-        ├── StorageTest.php
-        ├── TestLoginTest.php
-        ├── UpdaterTest.php
-        └── WpConfigTest.php
+    ├── Unit/                      # src の名前空間に対応（Support / Update）
+    └── Functional/                # src の名前空間に対応
+        ├── Admin/Pages/           # 管理画面ページごとの表示テスト + 共通基底
+        ├── Auth/
+        ├── Backup/
+        ├── Config/
+        ├── Database/
+        ├── Log/
+        ├── Mail/
+        ├── Support/
+        ├── Update/
+        └── PluginTest.php
 ```
 
 ## 注意事項

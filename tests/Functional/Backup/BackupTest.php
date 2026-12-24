@@ -5,7 +5,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom\Tests;
+namespace KaihatsuRoom\Tests\Functional\Backup;
 
 use KaihatsuRoom\Backup\Backup;
 use KaihatsuRoom\Support\ZipReader;

@@ -5,7 +5,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom\Tests;
+namespace KaihatsuRoom\Tests\Functional\Database;
 
 use KaihatsuRoom\Database\DbDump;
 use KaihatsuRoom\Database\DbRestore;

@@ -5,7 +5,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom\Tests;
+namespace KaihatsuRoom\Tests\Functional;
 
 use KaihatsuRoom\Config\WpConfig;
 use WP_UnitTestCase;

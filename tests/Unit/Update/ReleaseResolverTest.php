@@ -5,7 +5,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom\Tests;
+namespace KaihatsuRoom\Tests\Unit\Update;
 
 use KaihatsuRoom\Update\ReleaseResolver;
 use PHPUnit\Framework\TestCase;

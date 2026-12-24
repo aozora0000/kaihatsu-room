@@ -5,7 +5,7 @@
  * @package KaihatsuRoom
  */
 
-namespace KaihatsuRoom\Tests;
+namespace KaihatsuRoom\Tests\Functional\Config;
 
 use KaihatsuRoom\Support\Storage;
 use KaihatsuRoom\Config\WpConfig;
